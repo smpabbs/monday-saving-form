@@ -174,13 +174,8 @@ body { background: #f0f4f8; font-family: system-ui, -apple-system, sans-serif; }
 </div>
 
 <script>
-// ====== SUPABASE CONFIG ======
-const SUPABASE_URL = 'https://xyypuwjpmbkxxlladqtp.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5eXB1d2pwbWJreHhsbGFkcXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM5OTg2MDQsImV4cCI6MjA5OTU3NDYwNH0.-XbwEMKWO2WVeHo0iyoPXUbUHhJs47Dg9hw4tSGcWwA';
-const TABLE = 'form_monday_saving';
-const supabase = supabaseJs.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
 // ====== DATA UNITS (hardcoded — from existing database) ======
+// Ditaruh PALING ATAS biar dropdown unit tetap terisi walau CDN error
 const UNITS = [
   {"id":"6b125710-a9b7-4f4c-a438-2409ada59fb6","nama":"TKII Boyolali","jenjang":"TK","kota":"Boyolali"},
   {"id":"5ff5fff7-d14f-4b64-a36d-1f20ef02b6f2","nama":"SMA ABBS Boyolali","jenjang":"SMA","kota":"Boyolali"},
@@ -216,19 +211,30 @@ const UNITS = [
   {"id":"9c42b88f-176c-4feb-9ff4-6789a30e806d","nama":"SMPII Yogyakarta","jenjang":"SMP","kota":"Yogyakarta"},
   {"id":"472a3d0d-316d-493e-bf76-c7b3663db35a","nama":"TKII Yogyakarta","jenjang":"TK","kota":"Yogyakarta"},
   {"id":"a99afaa9-a479-4eb0-9087-98ec08bf3281","nama":"SDII Salatiga","jenjang":"SD","kota":"Salatiga"}
-];
-
-// Populate dropdown
-window.onload = function() {
-  const sel = document.getElementById('inputUnit');
-  UNITS.forEach(u => {
-    const opt = document.createElement('option');
-    opt.value = u.id;
-    opt.textContent = `${u.jenjang} - ${u.nama} (${u.kota})`;
-    sel.appendChild(opt);
-  });
-  // Populate filter dropdowns
 };
+// Populate dropdown unit — JALAN DULUAN sebelum supabase
+(function() {
+  const sel = document.getElementById('inputUnit');
+  if (sel) {
+    UNITS.forEach(u => {
+      const opt = document.createElement('option');
+      opt.value = u.id;
+      opt.textContent = `${u.jenjang} - ${u.nama} (${u.kota})`;
+      sel.appendChild(opt);
+    });
+  }
+})();
+
+// ====== SUPABASE CONFIG (dibungkus try-catch biar gak nge-blok) ======
+const SUPABASE_URL = 'https://xyypuwjpmbkxxlladqtp.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbG...cWwA';
+const TABLE = 'form_monday_saving';
+let supabase;
+try {
+  supabase = supabaseJs.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch (e) {
+  console.warn('Supabase CDN gagal load — form/submit tidak bisa, unit tetap tampil');
+}
 
 // ====== FORM LOGIC ======
 function updateUnitInfo() {

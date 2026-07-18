@@ -1,5 +1,5 @@
 node_modules/
 .npm/
-package-lock.json
+package*.json
 units_data.txt
 *.log
