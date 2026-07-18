@@ -54,6 +54,14 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
 .tc-e  { color: #fca5a5; }
 
 /* Mobile responsive tables — stacked cards */
+.card-monitor { border-color: #1d4ed8; border-width: 1px 1px 1px 4px; }
+.card-detail  { border-color: #7c3aed; border-width: 1px 1px 1px 4px; }
+.card-monitor .card-header { background: #1e3a5f; border-bottom: 1px solid #1d4ed8; }
+.card-detail  .card-header { background: #2e1065; border-bottom: 1px solid #7c3aed; }
+.card-monitor .card-header .title { color: #93c5fd; }
+.card-detail  .card-header .title { color: #c4b5fd; }
+.card-monitor .card-header .subtitle { color: #60a5fa; }
+.card-detail  .card-header .subtitle { color: #a78bfa; }
 @media (max-width: 640px) {
   .top-bar { flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
   .top-bar h1 { width: 100%; text-align: center; font-size: 1rem; }
@@ -178,22 +186,24 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
       <span class="badge bdg-ex">✨ Unggul</span>
     </div>
 
-    <!-- Monitor Per Unit -->
-    <div class="card overflow-hidden mb-6">
-      <div class="px-5 py-4 border-b border-slate-700 flex items-center gap-2">
-        <span class="text-sm font-semibold text-white">📋 Monitoring Per Unit</span>
-        <span id="monitorCount" class="text-xs text-slate-500">memuat...</span>
+    <!-- Monitor Per Unit — cakupan setiap unit -->
+    <div class="card overflow-hidden mb-6 card-monitor">
+      <div class="px-5 py-4 flex items-center gap-3 card-header">
+        <span class="text-sm font-semibold title">📊 Monitoring Per Unit</span>
+        <span class="text-xs subtitle">Cakupan setoran per unit pendidikan</span>
+        <span id="monitorCount" class="text-xs text-slate-500 ml-auto">memuat...</span>
       </div>
       <div id="monitorContent" class="overflow-x-auto resp-table">
         <p class="text-slate-400 text-center py-8">Memuat data...</p>
       </div>
     </div>
 
-    <!-- Tabel Detail -->
-    <div class="card overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-700 flex items-center gap-2">
-        <span class="text-sm font-semibold text-white">📋 Detail Per Kelas</span>
-        <span class="text-xs text-slate-500">Detail</span>
+    <!-- Detail Entry Per Kelas — seluruh data masuk -->
+    <div class="card overflow-hidden card-detail">
+      <div class="px-5 py-4 flex items-center gap-3 card-header">
+        <span class="text-sm font-semibold title">📋 Entry Per Kelas</span>
+        <span class="text-xs subtitle">Semua data Monday Saving yang sudah masuk</span>
+        <span class="text-xs text-slate-500 ml-auto">Detail</span>
       </div>
       <div id="recapContent" class="overflow-x-auto resp-table">
         <p class="text-slate-400 text-center py-12">Memuat data...</p>
