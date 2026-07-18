@@ -62,7 +62,7 @@ body { background: #f0f4f8; font-family: system-ui, -apple-system, sans-serif; }
 
     <div class="mb-4">
       <label class="block text-sm font-medium text-gray-700 mb-1.5">Unit / Sekolah <span class="text-red-500">*</span></label>
-      <select id="inputUnit" class="input-field" onchange="updateUnitInfo()">
+      <select id="inputUnit" class="input-field">
         <option value="">— Pilih unit —</option>
         <option value="3f73e9f6-93d8-4ef1-b2ae-9d06a6b0fb5c">SD — SDICT (Surakarta)</option>
         <option value="c79e3433-7798-40ad-9e88-a29209f55a8f">SD — SDII Boyolali (Boyolali)</option>
@@ -260,11 +260,20 @@ try {
 
 // ====== FORM LOGIC ======
 function updateUnitInfo() {
-  const id = document.getElementById('inputUnit').value;
+  const sel = document.getElementById('inputUnit');
+  if (!sel) return;
+  const id = sel.value;
   const unit = UNITS.find(u => u.id === id);
   document.getElementById('displayJenjang').textContent = unit ? unit.jenjang : 'Otomatis';
   document.getElementById('displayKota').textContent = unit ? unit.kota : 'Otomatis';
+  console.log('updateUnitInfo:', id, unit ? unit.nama : 'not found');
 }
+
+// Event listener untuk unit dropdown (lebih reliable dari inline onchange)
+document.addEventListener('DOMContentLoaded', function() {
+  const sel = document.getElementById('inputUnit');
+  if (sel) sel.addEventListener('change', updateUnitInfo);
+});
 
 function formatRupiah(el) {
   let val = el.value.replace(/[^0-9]/g, '');
