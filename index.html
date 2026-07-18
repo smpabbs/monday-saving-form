@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monday Saving — Form Wali Kelas</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: {'50':'#eff6ff','100':'#dbeafe','200':'#bfdbfe','300':'#93c5fd','400':'#60a5fa','500':'#3b82f6','600':'#2563eb','700':'#1d4ed8','800':'#1e40af','900':'#1e3a8a'},
+        gold: '#f59e0b'
+      }
+    }
+  }
+}
+</script>
+<style>
+body { background: #f0f4f8; font-family: system-ui, -apple-system, sans-serif; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fade { animation: fadeIn 0.4s ease-out; }
+.card { background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06); }
+.input-field { width: 100%; padding: 0.75rem 1rem; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 1rem; transition: all 0.2s; outline: none; }
+.input-field:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+.input-field.error { border-color: #ef4444; }
+.btn-primary { background: #2563eb; color: white; padding: 0.85rem 2rem; border-radius: 12px; font-weight: 600; font-size: 1.05rem; border: none; cursor: pointer; transition: all 0.2s; width: 100%; }
+.btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-secondary { background: white; color: #475569; padding: 0.7rem 1.5rem; border-radius: 12px; font-weight: 500; border: 2px solid #e2e8f0; cursor: pointer; transition: all 0.2s; }
+.btn-secondary:hover { border-color: #94a3b8; background: #f8fafc; }
+.badge { display: inline-block; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+.badge-tk { background: #fce7f3; color: #be185d; }
+.badge-sd { background: #dbeafe; color: #1d4ed8; }
+.badge-smp { background: #d1fae5; color: #047857; }
+.badge-sma { background: #fef3c7; color: #b45309; }
+</style>
+</head>
+<body>
+
+<div class="max-w-2xl mx-auto px-4 py-6" id="app">
+  <!-- Header -->
+  <div class="text-center mb-8 animate-fade">
+    <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-2xl mb-3">
+      <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    </div>
+    <h1 class="text-2xl font-bold text-gray-900">Monday Saving</h1>
+    <p class="text-gray-500 mt-1">Form input setoran Senin — Wali Kelas</p>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="flex gap-2 mb-6">
+    <button id="tabForm" class="btn-primary !w-auto !px-6 !py-2.5" onclick="showTab('form')">📝 Form</button>
+    <button id="tabRecap" class="btn-secondary !w-auto !px-6 !py-2.5" onclick="showTab('recap')">📊 Rekap</button>
+  </div>
+
+  <!-- ============ FORM SECTION ============ -->
+  <div id="formSection" class="card p-6 animate-fade">
+    <h2 class="text-lg font-semibold text-gray-800 mb-5">Data Setoran</h2>
+
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1.5">Unit / Sekolah <span class="text-red-500">*</span></label>
+      <select id="inputUnit" class="input-field" onchange="updateUnitInfo()">
+        <option value="">— Pilih unit —</option>
+      </select>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1.5">Jenjang</label>
+        <div id="displayJenjang" class="input-field bg-gray-50 text-gray-500">Otomatis</div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1.5">Kota</label>
+        <div id="displayKota" class="input-field bg-gray-50 text-gray-500">Otomatis</div>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1.5">Nama Kelas <span class="text-red-500">*</span></label>
+      <input id="inputKelas" type="text" class="input-field" placeholder="Contoh: 7A, IX B, Kelas 3" required>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1.5">Nama Wali Kelas <span class="text-red-500">*</span></label>
+        <input id="inputWali" type="text" class="input-field" placeholder="Nama lengkap" required>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1.5">No. WhatsApp Wali <span class="text-red-500">*</span></label>
+        <input id="inputWA" type="tel" class="input-field" placeholder="08xxxxxxxxxx" required>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1.5">Jumlah Siswa di Kelas <span class="text-red-500">*</span></label>
+        <input id="inputSiswa" type="number" min="1" class="input-field" placeholder="0" required>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1.5">Total Monday Saving <span class="text-red-500">*</span></label>
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium">Rp</span>
+          <input id="inputNominal" type="text" inputmode="numeric" class="input-field !pl-10" placeholder="0" oninput="formatRupiah(this)">
+        </div>
+        <p class="text-xs text-gray-400 mt-1">Ketik angka saja, otomatis format Rp</p>
+      </div>
+    </div>
+
+    <div id="formError" class="hidden mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm"></div>
+    <div id="formSuccess" class="hidden mb-4 p-4 bg-green-50 border border-green-200 rounded-xl text-center">
+      <div class="text-3xl mb-2">✅</div>
+      <p class="text-green-700 font-semibold">Data berhasil disimpan!</p>
+      <p class="text-green-600 text-sm mt-1">Monday Saving untuk kelas ini sudah tercatat.</p>
+      <button onclick="resetForm()" class="mt-3 btn-secondary !text-sm !py-1.5 !px-4">Isi Lagi ➜</button>
+    </div>
+
+    <button id="btnSubmit" class="btn-primary" onclick="submitForm()">
+      💾 Simpan Data
+    </button>
+    <p class="text-xs text-gray-400 text-center mt-3">Data tersimpan di database aman. Tidak perlu login.</p>
+  </div>
+
+  <!-- ============ RECAP SECTION ============ -->
+  <div id="recapSection" class="hidden animate-fade">
+    <div class="card p-6 mb-4">
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <h2 class="text-lg font-semibold text-gray-800">Rekap Data</h2>
+        <span id="recapCount" class="text-sm text-gray-400">memuat...</span>
+        <button onclick="loadRecap()" class="btn-secondary !py-1 !px-3 !text-sm ml-auto">🔄 Refresh</button>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mb-4">
+        <select id="filterJenjang" class="input-field !w-auto !py-1.5 !text-sm" onchange="loadRecap()">
+          <option value="">Semua Jenjang</option>
+        </select>
+        <select id="filterKota" class="input-field !w-auto !py-1.5 !text-sm" onchange="loadRecap()">
+          <option value="">Semua Kota</option>
+        </select>
+      </div>
+
+      <div id="recapContent" class="overflow-x-auto">
+        <p class="text-gray-400 text-center py-8">Memuat data...</p>
+      </div>
+    </div>
+
+    <div class="card p-6">
+      <h3 class="font-semibold text-gray-700 mb-3">Ringkasan</h3>
+      <div id="recapSummary" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-blue-50 p-3 rounded-xl text-center">
+          <div class="text-2xl font-bold text-blue-700" id="summaryTotal">-</div>
+          <div class="text-xs text-blue-600">Total Setoran</div>
+        </div>
+        <div class="bg-green-50 p-3 rounded-xl text-center">
+          <div class="text-2xl font-bold text-green-700" id="summaryKelas">-</div>
+          <div class="text-xs text-green-600">Kelas Terdata</div>
+        </div>
+        <div class="bg-purple-50 p-3 rounded-xl text-center">
+          <div class="text-2xl font-bold text-purple-700" id="summarySiswa">-</div>
+          <div class="text-xs text-purple-600">Total Siswa</div>
+        </div>
+        <div class="bg-amber-50 p-3 rounded-xl text-center">
+          <div class="text-2xl font-bold text-amber-700" id="summaryUnit">-</div>
+          <div class="text-xs text-amber-600">Unit Aktif</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <p class="text-center text-xs text-gray-400 mt-8">Yayasan Al Abidin — Data Program Sosial</p>
+</div>
+
+<script>
+// ====== SUPABASE CONFIG ======
+const SUPABASE_URL = 'https://xyypuwjpmbkxxlladqtp.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5eXB1d2pwbWJreHhsbGFkcXRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM5OTg2MDQsImV4cCI6MjA5OTU3NDYwNH0.-XbwEMKWO2WVeHo0iyoPXUbUHhJs47Dg9hw4tSGcWwA';
+const TABLE = 'form_monday_saving';
+const supabase = supabaseJs.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ====== DATA UNITS (hardcoded — from existing database) ======
+const UNITS = [
+  {"id":"6b125710-a9b7-4f4c-a438-2409ada59fb6","nama":"TKII Boyolali","jenjang":"TK","kota":"Boyolali"},
+  {"id":"5ff5fff7-d14f-4b64-a36d-1f20ef02b6f2","nama":"SMA ABBS Boyolali","jenjang":"SMA","kota":"Boyolali"},
+  {"id":"d0ee1ff7-1f81-4dee-b42e-8de93e13591c","nama":"SMPII Boyolali","jenjang":"SMP","kota":"Boyolali"},
+  {"id":"b280b776-15fb-4598-8eef-faf358d65338","nama":"SDII Boyolali","jenjang":"SD","kota":"Boyolali"},
+  {"id":"4bb581cf-7e6b-4928-a7ca-166d46776dd0","nama":"SDII Karanganyar","jenjang":"SD","kota":"Karanganyar"},
+  {"id":"5052e6e5-3772-47e9-a849-384a6f552a5a","nama":"TKII Karanganyar","jenjang":"TK","kota":"Karanganyar"},
+  {"id":"c10a17d0-0de1-4e4d-9e88-1fe5f65ca6a4","nama":"SMA ABBS Karanganyar","jenjang":"SMA","kota":"Karanganyar"},
+  {"id":"e22bdd10-5872-49da-ab7e-2eaf90dda2bc","nama":"SMPII Karanganyar","jenjang":"SMP","kota":"Karanganyar"},
+  {"id":"4f254c00-4004-4396-aa5a-58999e6592cd","nama":"TKII Klaten","jenjang":"TK","kota":"Klaten"},
+  {"id":"59a9c608-0c1e-44fe-8797-801786428f43","nama":"SDII Klaten","jenjang":"SD","kota":"Klaten"},
+  {"id":"28874532-51e8-414f-975f-9e70ccd57e74","nama":"SMPII Klaten","jenjang":"SMP","kota":"Klaten"},
+  {"id":"8a7c94a4-5bbb-4204-b50a-b4d41f34ffec","nama":"TKII Magelang","jenjang":"TK","kota":"Magelang"},
+  {"id":"2c0fa8a0-66b3-42c8-94a3-a7eaf23eacc7","nama":"SDII Magelang","jenjang":"SD","kota":"Magelang"},
+  {"id":"7a2eefd8-6856-46b3-90ec-03c66ae7b772","nama":"SMPI Magelang","jenjang":"SMP","kota":"Magelang"},
+  {"id":"d4c4fe07-7a4f-44ae-b5d3-9de9fcdb766c","nama":"SMPII Salatiga","jenjang":"SMP","kota":"Salatiga"},
+  {"id":"3578e3c3-8710-46e5-aafb-01b3cf5b6c04","nama":"TKII Salatiga","jenjang":"TK","kota":"Salatiga"},
+  {"id":"2148aebe-1312-4e1d-a12d-e53b11337e86","nama":"SDII Sragen","jenjang":"SD","kota":"Sragen"},
+  {"id":"12f0c820-ba3a-4cb9-8175-d65a46cf273b","nama":"SMP ABBS Sragen","jenjang":"SMP","kota":"Sragen"},
+  {"id":"a2513908-6f80-49e8-941c-1eb0af2e4f23","nama":"TKII Sukoharjo","jenjang":"TK","kota":"Sukoharjo"},
+  {"id":"0e2e2cec-1d80-4e1d-9acf-50f86de8f4da","nama":"SDII Sukoharjo","jenjang":"SD","kota":"Sukoharjo"},
+  {"id":"faa62ff3-d3ac-4cc4-9ad4-478149480861","nama":"SMPII Sukoharjo","jenjang":"SMP","kota":"Sukoharjo"},
+  {"id":"1aa5b7e1-e938-482b-932f-feb5031d2b13","nama":"SMA ABBS Sukoharjo","jenjang":"SMA","kota":"Sukoharjo"},
+  {"id":"b9b8a9ef-35d4-4f50-b358-20f897804649","nama":"TKQP","jenjang":"TK","kota":"Surakarta"},
+  {"id":"52814102-561d-45f8-b5a9-63c1c677ea50","nama":"TKII Surakarta","jenjang":"TK","kota":"Surakarta"},
+  {"id":"1f9f96a2-e55f-42bd-aca4-256c60046fe5","nama":"SMPI Surakarta","jenjang":"SMP","kota":"Surakarta"},
+  {"id":"27530e3f-8de6-4dc0-90c1-c5e17b2e9724","nama":"SMP ABBS Surakarta","jenjang":"SMP","kota":"Surakarta"},
+  {"id":"e9d28ef9-9a15-462e-8400-e08b2cdb3bb8","nama":"SMA ABBS Surakarta","jenjang":"SMA","kota":"Surakarta"},
+  {"id":"60811edc-f6ef-4c2c-83de-8f7ec7e3a03b","nama":"SDICT","jenjang":"SD","kota":"Surakarta"},
+  {"id":"8fbcd6f2-d8df-4686-85df-e0cc018ac9a0","nama":"SDTQ Surakarta","jenjang":"SD","kota":"Surakarta"},
+  {"id":"c7b0e5e0-496a-4be6-9a5f-4e5bfd111cd8","nama":"SDII Surakarta","jenjang":"SD","kota":"Surakarta"},
+  {"id":"e5a721e9-e21c-48ae-8feb-0cc6126248af","nama":"SDII Yogyakarta","jenjang":"SD","kota":"Yogyakarta"},
+  {"id":"9c42b88f-176c-4feb-9ff4-6789a30e806d","nama":"SMPII Yogyakarta","jenjang":"SMP","kota":"Yogyakarta"},
+  {"id":"472a3d0d-316d-493e-bf76-c7b3663db35a","nama":"TKII Yogyakarta","jenjang":"TK","kota":"Yogyakarta"},
+  {"id":"a99afaa9-a479-4eb0-9087-98ec08bf3281","nama":"SDII Salatiga","jenjang":"SD","kota":"Salatiga"}
+];
+
+// Populate dropdown
+window.onload = function() {
+  const sel = document.getElementById('inputUnit');
+  UNITS.forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u.id;
+    opt.textContent = `${u.jenjang} - ${u.nama} (${u.kota})`;
+    sel.appendChild(opt);
+  });
+  // Populate filter dropdowns
+};
+
+// ====== FORM LOGIC ======
+function updateUnitInfo() {
+  const id = document.getElementById('inputUnit').value;
+  const unit = UNITS.find(u => u.id === id);
+  document.getElementById('displayJenjang').textContent = unit ? unit.jenjang : 'Otomatis';
+  document.getElementById('displayKota').textContent = unit ? unit.kota : 'Otomatis';
+}
+
+function formatRupiah(el) {
+  let val = el.value.replace(/[^0-9]/g, '');
+  if (val === '') { el.value = ''; return; }
+  let num = parseInt(val);
+  el.value = new Intl.NumberFormat('id-ID').format(num);
+}
+
+function parseRupiah(str) {
+  return parseInt(str.replace(/[^0-9]/g, '')) || 0;
+}
+
+function resetForm() {
+  document.getElementById('formSuccess').classList.add('hidden');
+  document.getElementById('formError').classList.add('hidden');
+  document.getElementById('btnSubmit').disabled = false;
+  document.getElementById('btnSubmit').innerHTML = '💾 Simpan Data';
+  document.getElementById('inputUnit').value = '';
+  document.getElementById('displayJenjang').textContent = 'Otomatis';
+  document.getElementById('displayKota').textContent = 'Otomatis';
+  document.getElementById('inputKelas').value = '';
+  document.getElementById('inputWali').value = '';
+  document.getElementById('inputWA').value = '';
+  document.getElementById('inputSiswa').value = '';
+  document.getElementById('inputNominal').value = '';
+  document.querySelectorAll('.input-field').forEach(el => el.classList.remove('error'));
+  document.getElementById('formSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function showTab(tab) {
+  if (tab === 'form') {
+    document.getElementById('formSection').classList.remove('hidden');
+    document.getElementById('recapSection').classList.add('hidden');
+    document.getElementById('tabForm').className = 'btn-primary !w-auto !px-6 !py-2.5';
+    document.getElementById('tabRecap').className = 'btn-secondary !w-auto !px-6 !py-2.5';
+  } else {
+    document.getElementById('formSection').classList.add('hidden');
+    document.getElementById('recapSection').classList.remove('hidden');
+    document.getElementById('tabForm').className = 'btn-secondary !w-auto !px-6 !py-2.5';
+    document.getElementById('tabRecap').className = 'btn-primary !w-auto !px-6 !py-2.5';
+    loadRecap();
+  }
+}
+
+async function submitForm() {
+  // Validate
+  const unitId = document.getElementById('inputUnit').value;
+  const kelas = document.getElementById('inputKelas').value.trim();
+  const wali = document.getElementById('inputWali').value.trim();
+  const wa = document.getElementById('inputWA').value.trim();
+  const siswa = parseInt(document.getElementById('inputSiswa').value);
+  const nominal = parseRupiah(document.getElementById('inputNominal').value);
+  const errEl = document.getElementById('formError');
+  errEl.classList.add('hidden');
+
+  let errors = [];
+  if (!unitId) errors.push('Pilih unit/sekolah');
+  if (!kelas) errors.push('Isi nama kelas');
+  if (!wali) errors.push('Isi nama wali kelas');
+  if (!wa) errors.push('Isi no. WhatsApp');
+  if (!siswa || siswa < 1) errors.push('Isi jumlah siswa (min 1)');
+  if (!nominal || nominal < 1) errors.push('Isi total Monday Saving (min Rp1)');
+
+  if (errors.length) {
+    errEl.textContent = '⚠️ ' + errors.join(', ');
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  // Disable button
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Menyimpan...';
+
+  const unit = UNITS.find(u => u.id === unitId);
+
+  try {
+    const { error } = await supabase.from(TABLE).insert({
+      unit_id: unitId,
+      unit_nama: unit.nama,
+      jenjang: unit.jenjang,
+      kota: unit.kota,
+      kelas: kelas,
+      wali_nama: wali,
+      wali_wa: wa,
+      jumlah_siswa: siswa,
+      total_rp: nominal
+    });
+
+    if (error) throw error;
+
+    // Success
+    document.getElementById('formSuccess').classList.remove('hidden');
+    document.getElementById('btnSubmit').classList.add('hidden');
+    document.getElementById('formError').classList.add('hidden');
+
+  } catch (e) {
+    errEl.textContent = '❌ Gagal menyimpan: ' + (e.message || e);
+    errEl.classList.remove('hidden');
+    btn.disabled = false;
+    btn.innerHTML = '💾 Simpan Data';
+  }
+}
+
+// ====== RECAP LOGIC ======
+async function loadRecap() {
+  const cont = document.getElementById('recapContent');
+  cont.innerHTML = '<p class="text-gray-400 text-center py-8">Memuat data...</p>';
+
+  try {
+    let query = supabase.from(TABLE).select('*').order('created_at', { ascending: false });
+
+    const fJenjang = document.getElementById('filterJenjang').value;
+    const fKota = document.getElementById('filterKota').value;
+    if (fJenjang) query = query.eq('jenjang', fJenjang);
+    if (fKota) query = query.eq('kota', fKota);
+
+    const { data, error } = await query.limit(500);
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      cont.innerHTML = '<p class="text-gray-400 text-center py-8">Belum ada data Monday Saving.</p>';
+      updateSummary([]);
+      return;
+    }
+
+    // Build table
+    let html = '<table class="w-full text-sm">';
+    html += '<thead><tr class="border-b-2 border-gray-200 text-gray-500 text-xs uppercase">';
+    html += '<th class="text-left py-2 px-2">Unit</th><th class="text-left py-2 px-2">Kelas</th><th class="text-left py-2 px-2">Wali</th><th class="text-right py-2 px-2">Siswa</th><th class="text-right py-2 px-2">Total Rp</th><th class="text-right py-2 px-2">Tanggal</th></tr></thead><tbody>';
+
+    data.forEach(d => {
+      const tgl = new Date(d.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+      const badgeClass = 'badge-' + d.jenjang.toLowerCase();
+      const rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(d.total_rp);
+      html += `<tr class="border-b border-gray-100 hover:bg-gray-50">`;
+      html += `<td class="py-2 px-2"><span class="badge ${badgeClass} mr-1">${d.jenjang}</span> ${d.unit_nama}</td>`;
+      html += `<td class="py-2 px-2 font-medium">${d.kelas}</td>`;
+      html += `<td class="py-2 px-2">${d.wali_nama}<br><span class="text-xs text-gray-400">${d.wali_wa}</span></td>`;
+      html += `<td class="py-2 px-2 text-right">${d.jumlah_siswa}</td>`;
+      html += `<td class="py-2 px-2 text-right font-medium">${rp}</td>`;
+      html += `<td class="py-2 px-2 text-right text-gray-400 text-xs">${tgl}</td>`;
+      html += `</tr>`;
+    });
+
+    html += '</tbody></table>';
+    cont.innerHTML = html;
+
+    document.getElementById('recapCount').textContent = `${data.length} entry`;
+    updateSummary(data);
+
+    // Populate filter dropdowns
+    const jenjangs = [...new Set(data.map(d => d.jenjang))];
+    const kotas = [...new Set(data.map(d => d.kota))];
+
+    const fj = document.getElementById('filterJenjang');
+    if (fj.options.length <= 1) {
+      jenjangs.sort().forEach(j => {
+        const o = document.createElement('option');
+        o.value = j; o.textContent = j; fj.appendChild(o);
+      });
+    }
+    const fk = document.getElementById('filterKota');
+    if (fk.options.length <= 1) {
+      kotas.sort().forEach(k => {
+        const o = document.createElement('option');
+        o.value = k; o.textContent = k; fk.appendChild(o);
+      });
+    }
+
+  } catch (e) {
+    cont.innerHTML = `<p class="text-red-500 text-center py-4">❌ Gagal memuat: ${e.message || e}</p>`;
+  }
+}
+
+function updateSummary(data) {
+  const totalRp = data.reduce((s, d) => s + Number(d.total_rp), 0);
+  const totalSiswa = data.reduce((s, d) => s + Number(d.jumlah_siswa), 0);
+  const uniqueKelas = [...new Set(data.map(d => d.kelas))].length;
+  const uniqueUnit = [...new Set(data.map(d => d.unit_nama))].length;
+
+  document.getElementById('summaryTotal').textContent = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(totalRp);
+  document.getElementById('summaryKelas').textContent = uniqueKelas;
+  document.getElementById('summarySiswa').textContent = totalSiswa;
+  document.getElementById('summaryUnit').textContent = uniqueUnit;
+}
+</script>
+</body>
+</html>
