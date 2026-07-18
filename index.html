@@ -122,8 +122,8 @@ body { background: #f0f4f8; font-family: system-ui, -apple-system, sans-serif; }
     </div>
 
     <div class="mb-4">
-      <label class="block text-sm font-medium text-gray-700 mb-1.5">NIK / Nomor Kepegawaian</label>
-      <input id="inputNIK" type="text" class="input-field" placeholder="NIK atau nomor pegawai (opsional)">
+      <label class="block text-sm font-medium text-gray-700 mb-1.5">NIK / Nomor Kepegawaian <span class="text-red-500">*</span></label>
+      <input id="inputNIK" type="text" class="input-field" placeholder="NIK atau nomor pegawai" required>
       <p class="text-xs text-gray-400 mt-1">Tidak ditampilkan di rekap — hanya untuk database internal</p>
     </div>
 
@@ -288,6 +288,7 @@ async function submitForm() {
   if (!kelas) errors.push('Isi nama kelas');
   if (!wali) errors.push('Isi nama wali kelas');
   if (!wa) errors.push('Isi no. WhatsApp');
+  if (!nik) errors.push('Isi NIK / nomor kepegawaian');
   if (!siswa || siswa < 1) errors.push('Isi jumlah siswa (min 1)');
   if (!nominal || nominal < 1) errors.push('Isi total Monday Saving (min Rp1)');
 
@@ -315,7 +316,7 @@ async function submitForm() {
       wali_wa: wa,
       jumlah_siswa: siswa,
       total_rp: nominal,
-      nik: nik || null
+      nik: nik
     });
 
     // Success
