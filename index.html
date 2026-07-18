@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Monday Saving — Form Wali Kelas</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script>
 tailwind.config = {
   theme: {
@@ -247,15 +246,29 @@ const UNITS = [
   {"id":"e4dd5ed8-d1b8-4680-b53d-d504ed9a2dc3","nama":"TKQP","jenjang":"TK","kota":"Surakarta"},
 ];
 
-// ====== SUPABASE CONFIG (dibungkus try-catch) ======
+// ====== SUPABASE CONFIG (langsung REST API, tanpa CDN) ======
 const SUPABASE_URL = 'https://xyypuwjpmbkxxlladqtp.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbG...cWwA';
+const SUPABASE_KEY = 'sb_publishable_88Zpk6jMbR8yf4k56_AHtw_ersLMAq6';
 const TABLE = 'form_monday_saving';
-let supabase;
-try {
-  supabase = supabaseJs.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-} catch (e) {
-  console.warn('Supabase CDN gagal load — form/submit tidak bisa, unit tetap tampil');
+
+async function supabaseFetch(method, path, body) {
+  const url = SUPABASE_URL + '/rest/v1/' + path;
+  const res = await fetch(url, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      ...(body ? {} : {}),
+      ...(method === 'POST' ? {'Prefer': 'return=minimal'} : {})
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => res.statusText);
+    throw new Error(txt);
+  }
+  return method === 'GET' ? res.json() : null;
 }
 
 // ====== FORM LOGIC ======
@@ -351,7 +364,7 @@ async function submitForm() {
   const unit = UNITS.find(u => u.id === unitId);
 
   try {
-    const { error } = await supabase.from(TABLE).insert({
+    await supabaseFetch('POST', TABLE, {
       unit_id: unitId,
       unit_nama: unit.nama,
       jenjang: unit.jenjang,
@@ -362,8 +375,6 @@ async function submitForm() {
       jumlah_siswa: siswa,
       total_rp: nominal
     });
-
-    if (error) throw error;
 
     // Success
     document.getElementById('formSuccess').classList.remove('hidden');
@@ -384,15 +395,13 @@ async function loadRecap() {
   cont.innerHTML = '<p class="text-gray-400 text-center py-8">Memuat data...</p>';
 
   try {
-    let query = supabase.from(TABLE).select('*').order('created_at', { ascending: false });
-
+    let path = TABLE + '?select=*&order=created_at.desc&limit=500';
     const fJenjang = document.getElementById('filterJenjang').value;
     const fKota = document.getElementById('filterKota').value;
-    if (fJenjang) query = query.eq('jenjang', fJenjang);
-    if (fKota) query = query.eq('kota', fKota);
+    if (fJenjang) path += '&jenjang=eq.' + encodeURIComponent(fJenjang);
+    if (fKota) path += '&kota=eq.' + encodeURIComponent(fKota);
 
-    const { data, error } = await query.limit(500);
-    if (error) throw error;
+    const data = await supabaseFetch('GET', path);
 
     if (!data || data.length === 0) {
       cont.innerHTML = '<p class="text-gray-400 text-center py-8">Belum ada data Monday Saving.</p>';
