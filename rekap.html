@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekap Monday Saving — Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: {'50':'#eff6ff','100':'#dbeafe','200':'#bfdbfe','300':'#93c5fd','400':'#60a5fa','500':'#3b82f6','600':'#2563eb','700':'#1d4ed8','800':'#1e40af','900':'#1e3a8a'},
+      }
+    }
+  }
+}
+</script>
+<style>
+body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+.card { background: #1e293b; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.3); border: 1px solid #334155; }
+.card-light { background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.input-field { width: 100%; padding: 0.65rem 1rem; border: 2px solid #334155; border-radius: 10px; font-size: 0.95rem; background: #1e293b; color: #e2e8f0; transition: all 0.2s; outline: none; }
+.input-field:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+.btn-primary { background: #2563eb; color: white; padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s; }
+.btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: #94a3b8; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #334155; cursor: pointer; transition: all 0.15s; }
+.btn-ghost:hover { background: #1e293b; color: #e2e8f0; }
+.badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; }
+.badge-tk { background: #fce7f3; color: #be185d; }
+.badge-sd { background: #dbeafe; color: #1d4ed8; }
+.badge-smp { background: #d1fae5; color: #047857; }
+.badge-sma { background: #fef3c7; color: #b45309; }
+.stat-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.25rem; }
+.stat-label { color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-value { color: #f1f5f9; font-size: 1.5rem; font-weight: 700; }
+.password-overlay { position: fixed; inset: 0; background: #0f172a; z-index: 9999; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+
+<!-- ===== PASSWORD OVERLAY ===== -->
+<div id="passwordOverlay" class="password-overlay">
+  <div class="card p-8 w-full max-w-sm mx-4 text-center">
+    <div class="text-4xl mb-3">🔒</div>
+    <h2 class="text-xl font-bold text-white mb-1">Rekap Monday Saving</h2>
+    <p class="text-sm text-slate-400 mb-6">Masukkan password admin untuk akses</p>
+    <input id="passwordInput" type="password" class="input-field mb-4 text-center" placeholder="Password" onkeydown="if(event.key==='Enter')unlock()">
+    <button onclick="unlock()" class="btn-primary w-full">Buka</button>
+    <p id="passwordError" class="text-red-400 text-sm mt-3 hidden">Password salah</p>
+  </div>
+</div>
+
+<!-- ===== MAIN CONTENT (hidden until unlocked) ===== -->
+<div id="mainContent" class="hidden min-h-screen">
+
+  <!-- Top bar -->
+  <div class="border-b border-slate-800 bg-slate-900/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-4">
+      <h1 class="text-lg font-bold text-white">📊 Rekap Monday Saving</h1>
+      <span class="text-xs text-slate-500">Admin Panel</span>
+      <span id="recapCount" class="text-xs text-slate-400 ml-auto">memuat...</span>
+      <button onclick="loadRecap()" class="btn-ghost text-sm">🔄 Refresh</button>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6" id="summaryRow">
+      <div class="stat-card"><div class="stat-label">Total Setoran</div><div class="stat-value" id="summaryTotal">—</div></div>
+      <div class="stat-card"><div class="stat-label">Kelas Terdata</div><div class="stat-value" id="summaryKelas">—</div></div>
+      <div class="stat-card"><div class="stat-label">Total Siswa</div><div class="stat-value" id="summarySiswa">—</div></div>
+      <div class="stat-card"><div class="stat-label">Unit Aktif</div><div class="stat-value" id="summaryUnit">—</div></div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card p-4 mb-6">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-sm text-slate-400 font-medium">Filter:</span>
+        <select id="filterJenjang" class="input-field !w-auto !py-1.5 !text-sm" onchange="loadRecap()">
+          <option value="">Semua Jenjang</option>
+        </select>
+        <select id="filterKota" class="input-field !w-auto !py-1.5 !text-sm" onchange="loadRecap()">
+          <option value="">Semua Kota</option>
+        </select>
+        <div class="text-xs text-slate-600 ml-auto" id="lastUpdate"></div>
+      </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="card overflow-hidden">
+      <div id="recapContent" class="overflow-x-auto">
+        <p class="text-slate-400 text-center py-12">Memuat data...</p>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="text-center text-xs text-slate-700 pb-6">Yayasan Al Abidin — Data Program Sosial</p>
+</div>
+
+<script>
+// ====== SUPABASE CONFIG ======
+const SUPABASE_URL = 'https://xyypuwjpmbkxxlladqtp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_88Zpk6jMbR8yf4k56_AHtw_ersLMAq6';
+const TABLE = 'form_monday_saving';
+
+async function supabaseFetch(method, path, body) {
+  const url = SUPABASE_URL + '/rest/v1/' + path;
+  const res = await fetch(url, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      ...(body ? {} : {}),
+      ...(method === 'POST' ? {'Prefer': 'return=minimal'} : {})
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!res.ok) { const txt = await res.text().catch(() => res.statusText); throw new Error(txt); }
+  return method === 'GET' ? res.json() : null;
+}
+
+// ====== PASSWORD GATE ======
+const PASSWORD = 'abidin2026';
+
+function unlock() {
+  const pw = document.getElementById('passwordInput').value;
+  if (pw === PASSWORD) {
+    sessionStorage.setItem('rekap_unlocked', '1');
+    document.getElementById('passwordOverlay').classList.add('hidden');
+    document.getElementById('mainContent').classList.remove('hidden');
+    loadRecap();
+  } else {
+    document.getElementById('passwordError').classList.remove('hidden');
+  }
+}
+
+// Auto-unlock if session exists
+(function() {
+  if (sessionStorage.getItem('rekap_unlocked') === '1') {
+    document.getElementById('passwordOverlay').classList.add('hidden');
+    document.getElementById('mainContent').classList.remove('hidden');
+    setTimeout(loadRecap, 100);
+  }
+})();
+
+// ====== RECAP LOGIC ======
+async function loadRecap() {
+  const cont = document.getElementById('recapContent');
+  cont.innerHTML = '<p class="text-slate-400 text-center py-12">Memuat data...</p>';
+  document.getElementById('recapCount').textContent = 'memuat...';
+
+  try {
+    let path = TABLE + '?select=*&order=created_at.desc&limit=500';
+    const fJenjang = document.getElementById('filterJenjang').value;
+    const fKota = document.getElementById('filterKota').value;
+    if (fJenjang) path += '&jenjang=eq.' + encodeURIComponent(fJenjang);
+    if (fKota) path += '&kota=eq.' + encodeURIComponent(fKota);
+
+    const data = await supabaseFetch('GET', path);
+
+    document.getElementById('lastUpdate').textContent = 'Diperbarui: ' + new Date().toLocaleTimeString('id-ID');
+
+    if (!data || data.length === 0) {
+      cont.innerHTML = '<p class="text-slate-400 text-center py-12">Belum ada data Monday Saving.</p>';
+      updateSummary([]);
+      return;
+    }
+
+    // Build table
+    let html = '<table class="w-full text-sm">';
+    html += '<thead><tr class="border-b border-slate-700 text-slate-500 text-xs uppercase">';
+    html += '<th class="text-left py-3 px-4">Unit</th><th class="text-left py-3 px-4">Kelas</th><th class="text-left py-3 px-4">Wali</th><th class="text-right py-3 px-4">Siswa</th><th class="text-right py-3 px-4">Total Rp</th><th class="text-right py-3 px-4">Tanggal</th></tr></thead><tbody>';
+
+    data.forEach(d => {
+      const tgl = new Date(d.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      const time = new Date(d.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      const badgeClass = 'badge-' + d.jenjang.toLowerCase();
+      const rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(d.total_rp);
+      html += '<tr class="border-b border-slate-800 hover:bg-slate-800/50">';
+      html += '<td class="py-3 px-4"><span class="badge ' + badgeClass + ' mr-1.5">' + d.jenjang + '</span><span class="text-slate-200">' + d.unit_nama + '</span></td>';
+      html += '<td class="py-3 px-4 font-medium text-slate-200">' + d.kelas + '</td>';
+      html += '<td class="py-3 px-4"><span class="text-slate-200">' + d.wali_nama + '</span><br><span class="text-xs text-slate-500">' + d.wali_wa + '</span></td>';
+      html += '<td class="py-3 px-4 text-right text-slate-200">' + d.jumlah_siswa + '</td>';
+      html += '<td class="py-3 px-4 text-right font-medium text-emerald-400">' + rp + '</td>';
+      html += '<td class="py-3 px-4 text-right text-slate-400 text-xs">' + tgl + '<br><span class="text-slate-600">' + time + '</span></td>';
+      html += '</tr>';
+    });
+
+    html += '</tbody></table>';
+    cont.innerHTML = html;
+
+    document.getElementById('recapCount').textContent = data.length + ' entry';
+    updateSummary(data);
+
+    // Populate filter dropdowns
+    const jenjangs = [...new Set(data.map(d => d.jenjang))];
+    const kotas = [...new Set(data.map(d => d.kota))];
+
+    const fj = document.getElementById('filterJenjang');
+    if (fj.options.length <= 1) {
+      jenjangs.sort().forEach(j => {
+        const o = document.createElement('option');
+        o.value = j; o.textContent = j; fj.appendChild(o);
+      });
+    }
+    const fk = document.getElementById('filterKota');
+    if (fk.options.length <= 1) {
+      kotas.sort().forEach(k => {
+        const o = document.createElement('option');
+        o.value = k; o.textContent = k; fk.appendChild(o);
+      });
+    }
+
+  } catch (e) {
+    cont.innerHTML = '<p class="text-red-400 text-center py-8">❌ Gagal memuat: ' + (e.message || e) + '</p>';
+    document.getElementById('recapCount').textContent = 'error';
+  }
+}
+
+function updateSummary(data) {
+  const totalRp = data.reduce((s, d) => s + Number(d.total_rp), 0);
+  const totalSiswa = data.reduce((s, d) => s + Number(d.jumlah_siswa), 0);
+  const uniqueKelas = [...new Set(data.map(d => d.kelas))].length;
+  const uniqueUnit = [...new Set(data.map(d => d.unit_nama))].length;
+
+  document.getElementById('summaryTotal').textContent = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(totalRp);
+  document.getElementById('summaryKelas').textContent = uniqueKelas;
+  document.getElementById('summarySiswa').textContent = totalSiswa;
+  document.getElementById('summaryUnit').textContent = uniqueUnit;
+}
+</script>
+</body>
+</html>

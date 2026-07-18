@@ -49,12 +49,6 @@ body { background: #f0f4f8; font-family: system-ui, -apple-system, sans-serif; }
     <p class="text-gray-500 mt-1">Form input setoran Senin — Wali Kelas</p>
   </div>
 
-  <!-- Navigation Tabs -->
-  <div class="flex gap-2 mb-6">
-    <button id="tabForm" class="btn-primary !w-auto !px-6 !py-2.5" onclick="showTab('form')">📝 Form</button>
-    <button id="tabRecap" class="btn-secondary !w-auto !px-6 !py-2.5" onclick="showTab('recap')">📊 Rekap</button>
-  </div>
-
   <!-- ============ FORM SECTION ============ -->
   <div id="formSection" class="card p-6 animate-fade">
     <h2 class="text-lg font-semibold text-gray-800 mb-5">Data Setoran</h2>
@@ -154,52 +148,6 @@ body { background: #f0f4f8; font-family: system-ui, -apple-system, sans-serif; }
       💾 Simpan Data
     </button>
     <p class="text-xs text-gray-400 text-center mt-3">Data tersimpan di database aman. Tidak perlu login.</p>
-  </div>
-
-  <!-- ============ RECAP SECTION ============ -->
-  <div id="recapSection" class="hidden animate-fade">
-    <div class="card p-6 mb-4">
-      <div class="flex flex-wrap items-center gap-3 mb-4">
-        <h2 class="text-lg font-semibold text-gray-800">Rekap Data</h2>
-        <span id="recapCount" class="text-sm text-gray-400">memuat...</span>
-        <button onclick="loadRecap()" class="btn-secondary !py-1 !px-3 !text-sm ml-auto">🔄 Refresh</button>
-      </div>
-
-      <div class="flex flex-wrap gap-2 mb-4">
-        <select id="filterJenjang" class="input-field !w-auto !py-1.5 !text-sm" onchange="loadRecap()">
-          <option value="">Semua Jenjang</option>
-        </select>
-        <select id="filterKota" class="input-field !w-auto !py-1.5 !text-sm" onchange="loadRecap()">
-          <option value="">Semua Kota</option>
-        </select>
-      </div>
-
-      <div id="recapContent" class="overflow-x-auto">
-        <p class="text-gray-400 text-center py-8">Memuat data...</p>
-      </div>
-    </div>
-
-    <div class="card p-6">
-      <h3 class="font-semibold text-gray-700 mb-3">Ringkasan</h3>
-      <div id="recapSummary" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="bg-blue-50 p-3 rounded-xl text-center">
-          <div class="text-2xl font-bold text-blue-700" id="summaryTotal">-</div>
-          <div class="text-xs text-blue-600">Total Setoran</div>
-        </div>
-        <div class="bg-green-50 p-3 rounded-xl text-center">
-          <div class="text-2xl font-bold text-green-700" id="summaryKelas">-</div>
-          <div class="text-xs text-green-600">Kelas Terdata</div>
-        </div>
-        <div class="bg-purple-50 p-3 rounded-xl text-center">
-          <div class="text-2xl font-bold text-purple-700" id="summarySiswa">-</div>
-          <div class="text-xs text-purple-600">Total Siswa</div>
-        </div>
-        <div class="bg-amber-50 p-3 rounded-xl text-center">
-          <div class="text-2xl font-bold text-amber-700" id="summaryUnit">-</div>
-          <div class="text-xs text-amber-600">Unit Aktif</div>
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- Footer -->
@@ -316,21 +264,6 @@ function resetForm() {
   document.getElementById('formSection').scrollIntoView({ behavior: 'smooth' });
 }
 
-function showTab(tab) {
-  if (tab === 'form') {
-    document.getElementById('formSection').classList.remove('hidden');
-    document.getElementById('recapSection').classList.add('hidden');
-    document.getElementById('tabForm').className = 'btn-primary !w-auto !px-6 !py-2.5';
-    document.getElementById('tabRecap').className = 'btn-secondary !w-auto !px-6 !py-2.5';
-  } else {
-    document.getElementById('formSection').classList.add('hidden');
-    document.getElementById('recapSection').classList.remove('hidden');
-    document.getElementById('tabForm').className = 'btn-secondary !w-auto !px-6 !py-2.5';
-    document.getElementById('tabRecap').className = 'btn-primary !w-auto !px-6 !py-2.5';
-    loadRecap();
-  }
-}
-
 async function submitForm() {
   // Validate
   const unitId = document.getElementById('inputUnit').value;
@@ -389,86 +322,6 @@ async function submitForm() {
   }
 }
 
-// ====== RECAP LOGIC ======
-async function loadRecap() {
-  const cont = document.getElementById('recapContent');
-  cont.innerHTML = '<p class="text-gray-400 text-center py-8">Memuat data...</p>';
-
-  try {
-    let path = TABLE + '?select=*&order=created_at.desc&limit=500';
-    const fJenjang = document.getElementById('filterJenjang').value;
-    const fKota = document.getElementById('filterKota').value;
-    if (fJenjang) path += '&jenjang=eq.' + encodeURIComponent(fJenjang);
-    if (fKota) path += '&kota=eq.' + encodeURIComponent(fKota);
-
-    const data = await supabaseFetch('GET', path);
-
-    if (!data || data.length === 0) {
-      cont.innerHTML = '<p class="text-gray-400 text-center py-8">Belum ada data Monday Saving.</p>';
-      updateSummary([]);
-      return;
-    }
-
-    // Build table
-    let html = '<table class="w-full text-sm">';
-    html += '<thead><tr class="border-b-2 border-gray-200 text-gray-500 text-xs uppercase">';
-    html += '<th class="text-left py-2 px-2">Unit</th><th class="text-left py-2 px-2">Kelas</th><th class="text-left py-2 px-2">Wali</th><th class="text-right py-2 px-2">Siswa</th><th class="text-right py-2 px-2">Total Rp</th><th class="text-right py-2 px-2">Tanggal</th></tr></thead><tbody>';
-
-    data.forEach(d => {
-      const tgl = new Date(d.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-      const badgeClass = 'badge-' + d.jenjang.toLowerCase();
-      const rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(d.total_rp);
-      html += `<tr class="border-b border-gray-100 hover:bg-gray-50">`;
-      html += `<td class="py-2 px-2"><span class="badge ${badgeClass} mr-1">${d.jenjang}</span> ${d.unit_nama}</td>`;
-      html += `<td class="py-2 px-2 font-medium">${d.kelas}</td>`;
-      html += `<td class="py-2 px-2">${d.wali_nama}<br><span class="text-xs text-gray-400">${d.wali_wa}</span></td>`;
-      html += `<td class="py-2 px-2 text-right">${d.jumlah_siswa}</td>`;
-      html += `<td class="py-2 px-2 text-right font-medium">${rp}</td>`;
-      html += `<td class="py-2 px-2 text-right text-gray-400 text-xs">${tgl}</td>`;
-      html += `</tr>`;
-    });
-
-    html += '</tbody></table>';
-    cont.innerHTML = html;
-
-    document.getElementById('recapCount').textContent = `${data.length} entry`;
-    updateSummary(data);
-
-    // Populate filter dropdowns
-    const jenjangs = [...new Set(data.map(d => d.jenjang))];
-    const kotas = [...new Set(data.map(d => d.kota))];
-
-    const fj = document.getElementById('filterJenjang');
-    if (fj.options.length <= 1) {
-      jenjangs.sort().forEach(j => {
-        const o = document.createElement('option');
-        o.value = j; o.textContent = j; fj.appendChild(o);
-      });
-    }
-    const fk = document.getElementById('filterKota');
-    if (fk.options.length <= 1) {
-      kotas.sort().forEach(k => {
-        const o = document.createElement('option');
-        o.value = k; o.textContent = k; fk.appendChild(o);
-      });
-    }
-
-  } catch (e) {
-    cont.innerHTML = `<p class="text-red-500 text-center py-4">❌ Gagal memuat: ${e.message || e}</p>`;
-  }
-}
-
-function updateSummary(data) {
-  const totalRp = data.reduce((s, d) => s + Number(d.total_rp), 0);
-  const totalSiswa = data.reduce((s, d) => s + Number(d.jumlah_siswa), 0);
-  const uniqueKelas = [...new Set(data.map(d => d.kelas))].length;
-  const uniqueUnit = [...new Set(data.map(d => d.unit_nama))].length;
-
-  document.getElementById('summaryTotal').textContent = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(totalRp);
-  document.getElementById('summaryKelas').textContent = uniqueKelas;
-  document.getElementById('summarySiswa').textContent = totalSiswa;
-  document.getElementById('summaryUnit').textContent = uniqueUnit;
-}
 </script>
 </body>
 </html>
