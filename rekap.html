@@ -238,6 +238,7 @@ async function loadRecap() {
     if (!data || data.length === 0) {
       cont.innerHTML = '<p class="text-slate-400 text-center py-12">Belum ada data Monday Saving.</p>';
       updateSummary([]);
+      loadMonitor([]);
       return;
     }
 

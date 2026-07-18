@@ -1,0 +1,7 @@
+{
+  "name": "savemeplease",
+  "framework": null,
+  "rewrites": [
+    { "source": "/rekap", "destination": "/rekap.html" }
+  ]
+}
