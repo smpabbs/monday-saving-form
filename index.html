@@ -64,6 +64,40 @@ body { background: #f0f4f8; font-family: system-ui, -apple-system, sans-serif; }
       <label class="block text-sm font-medium text-gray-700 mb-1.5">Unit / Sekolah <span class="text-red-500">*</span></label>
       <select id="inputUnit" class="input-field" onchange="updateUnitInfo()">
         <option value="">— Pilih unit —</option>
+        <option value="3f73e9f6-93d8-4ef1-b2ae-9d06a6b0fb5c">SD — SDICT (Surakarta)</option>
+        <option value="c79e3433-7798-40ad-9e88-a29209f55a8f">SD — SDII Boyolali (Boyolali)</option>
+        <option value="e5e1e898-deb6-465b-abdc-5119869e0bfb">SD — SDII Karanganyar (Karanganyar)</option>
+        <option value="6fa99ec1-5a79-4a42-9b9e-5ba3899d4cdb">SD — SDII Klaten (Klaten)</option>
+        <option value="900143b1-e21e-4ea7-b233-487615cadd22">SD — SDII Magelang (Magelang)</option>
+        <option value="8cdee7e3-a1eb-4a8d-b833-4770ab29bf70">SD — SDII Salatiga (Salatiga)</option>
+        <option value="9ff0efa2-f283-4f61-8985-ae36db721750">SD — SDII Sragen (Sragen)</option>
+        <option value="05f567d4-e4b4-4127-bac4-a2af7c7e2a14">SD — SDII Sukoharjo (Sukoharjo)</option>
+        <option value="266c342f-819c-4cab-8922-2815f6b903cd">SD — SDII Surakarta (Surakarta)</option>
+        <option value="97ba5656-4ca1-4a2b-9549-ec0cea99914e">SD — SDII Yogyakarta (Yogyakarta)</option>
+        <option value="49f90e8a-ddac-4ce9-9235-86d64e661153">SD — SDTQ Surakarta (Surakarta)</option>
+        <option value="5ff5fff7-d14f-4b64-a36d-1f20ef02b6f2">SMA — SMA ABBS Boyolali (Boyolali)</option>
+        <option value="2ab0adbe-c23e-42be-ac48-f597a275dc00">SMA — SMA ABBS Karanganyar (Karanganyar)</option>
+        <option value="3693a347-33e4-43f3-b6b2-b3ec68a8f82b">SMA — SMA ABBS Sukoharjo (Sukoharjo)</option>
+        <option value="3d96913a-0308-4942-b382-43de87fc05b8">SMA — SMA ABBS Surakarta (Surakarta)</option>
+        <option value="c3edf5f1-f829-440f-ae9a-9696464fd9b9">SMP — SMP ABBS Sragen (Sragen)</option>
+        <option value="32c6104d-23bc-49af-af03-a6e47d265f49">SMP — SMP ABBS Surakarta (Surakarta)</option>
+        <option value="9f08c587-ea90-44b4-af22-726965f5c116">SMP — SMPI Magelang (Magelang)</option>
+        <option value="a6a7f758-2471-40d3-a433-c2f4cf0b4b61">SMP — SMPI Surakarta (Surakarta)</option>
+        <option value="faa18640-fc03-4a0b-9817-0c37e2993076">SMP — SMPII Boyolali (Boyolali)</option>
+        <option value="bb8f4fe7-4765-48ec-8388-4d0c5de48d60">SMP — SMPII Karanganyar (Karanganyar)</option>
+        <option value="a02015a9-441a-46a7-868a-637813ac3f3b">SMP — SMPII Klaten (Klaten)</option>
+        <option value="3047259c-f2e8-4629-a78d-677e05abae62">SMP — SMPII Salatiga (Salatiga)</option>
+        <option value="534c4e8a-a08d-4a7c-aec6-b379db1bfa3d">SMP — SMPII Sukoharjo (Sukoharjo)</option>
+        <option value="5e3a98a9-4ffa-4ed1-ada7-53accd08b83e">SMP — SMPII Yogyakarta (Yogyakarta)</option>
+        <option value="6b125710-a9b7-4f4c-a438-2409ada59fb6">TK — TKII Boyolali (Boyolali)</option>
+        <option value="cfa018bb-dc52-402e-9a30-0e74e9954001">TK — TKII Karanganyar (Karanganyar)</option>
+        <option value="57c7a2a5-4736-4237-9bf4-6d1f4292bfc3">TK — TKII Klaten (Klaten)</option>
+        <option value="4f9f0e2e-c309-4c7f-8c5b-3a8578231e85">TK — TKII Magelang (Magelang)</option>
+        <option value="1bddf6a3-b57a-49da-b299-8dca30d18a02">TK — TKII Salatiga (Salatiga)</option>
+        <option value="56918263-f3af-45c0-a8fa-5322617b8a68">TK — TKII Sukoharjo (Sukoharjo)</option>
+        <option value="d9f2aeae-90e3-480e-a762-c3b80cf39848">TK — TKII Surakarta (Surakarta)</option>
+        <option value="4552155c-2fb6-4f84-9733-cd78782e126c">TK — TKII Yogyakarta (Yogyakarta)</option>
+        <option value="e4dd5ed8-d1b8-4680-b53d-d504ed9a2dc3">TK — TKQP (Surakarta)</option>
       </select>
     </div>
 
@@ -212,17 +246,6 @@ const UNITS = [
   {"id":"4552155c-2fb6-4f84-9733-cd78782e126c","nama":"TKII Yogyakarta","jenjang":"TK","kota":"Yogyakarta"},
   {"id":"e4dd5ed8-d1b8-4680-b53d-d504ed9a2dc3","nama":"TKQP","jenjang":"TK","kota":"Surakarta"},
 ];
-// Populate dropdown — jalan duluan sebelum sentuh supabase
-(function() {
-  const sel = document.getElementById('inputUnit');
-  if (!sel) return;
-  UNITS.forEach(u => {
-    const opt = document.createElement('option');
-    opt.value = u.id;
-    opt.textContent = `${u.jenjang} - ${u.nama} (${u.kota})`;
-    sel.appendChild(opt);
-  });
-})();
 
 // ====== SUPABASE CONFIG (dibungkus try-catch) ======
 const SUPABASE_URL = 'https://xyypuwjpmbkxxlladqtp.supabase.co';
