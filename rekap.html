@@ -86,7 +86,18 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
       </div>
     </div>
 
-    <!-- Table Card -->
+    <!-- Monitor Per Unit -->
+    <div class="card overflow-hidden mb-6">
+      <div class="px-5 py-4 border-b border-slate-700 flex items-center gap-2">
+        <span class="text-sm font-semibold text-white">📋 Monitoring Per Unit</span>
+        <span id="monitorCount" class="text-xs text-slate-500">memuat...</span>
+      </div>
+      <div id="monitorContent" class="overflow-x-auto">
+        <p class="text-slate-400 text-center py-8">Memuat data...</p>
+      </div>
+    </div>
+
+    <!-- Tabel Detail -->
     <div class="card overflow-hidden">
       <div id="recapContent" class="overflow-x-auto">
         <p class="text-slate-400 text-center py-12">Memuat data...</p>
@@ -193,6 +204,7 @@ async function loadRecap() {
 
     document.getElementById('recapCount').textContent = data.length + ' entry';
     updateSummary(data);
+    loadMonitor(data);
 
     // Populate filter dropdowns
     const jenjangs = [...new Set(data.map(d => d.jenjang))];
@@ -229,6 +241,111 @@ function updateSummary(data) {
   document.getElementById('summaryKelas').textContent = uniqueKelas;
   document.getElementById('summarySiswa').textContent = totalSiswa;
   document.getElementById('summaryUnit').textContent = uniqueUnit;
+}
+
+// ====== DATA UNITS ======
+const UNITS = [
+  {"id":"3f73e9f6-93d8-4ef1-b2ae-9d06a6b0fb5c","nama":"SDICT","jenjang":"SD","kota":"Surakarta"},
+  {"id":"c79e3433-7798-40ad-9e88-a29209f55a8f","nama":"SDII Boyolali","jenjang":"SD","kota":"Boyolali"},
+  {"id":"e5e1e898-deb6-465b-abdc-5119869e0bfb","nama":"SDII Karanganyar","jenjang":"SD","kota":"Karanganyar"},
+  {"id":"6fa99ec1-5a79-4a42-9b9e-5ba3899d4cdb","nama":"SDII Klaten","jenjang":"SD","kota":"Klaten"},
+  {"id":"900143b1-e21e-4ea7-b233-487615cadd22","nama":"SDII Magelang","jenjang":"SD","kota":"Magelang"},
+  {"id":"8cdee7e3-a1eb-4a8d-b833-4770ab29bf70","nama":"SDII Salatiga","jenjang":"SD","kota":"Salatiga"},
+  {"id":"9ff0efa2-f283-4f61-8985-ae36db721750","nama":"SDII Sragen","jenjang":"SD","kota":"Sragen"},
+  {"id":"05f567d4-e4b4-4127-bac4-a2af7c7e2a14","nama":"SDII Sukoharjo","jenjang":"SD","kota":"Sukoharjo"},
+  {"id":"266c342f-819c-4cab-8922-2815f6b903cd","nama":"SDII Surakarta","jenjang":"SD","kota":"Surakarta"},
+  {"id":"97ba5656-4ca1-4a2b-9549-ec0cea99914e","nama":"SDII Yogyakarta","jenjang":"SD","kota":"Yogyakarta"},
+  {"id":"49f90e8a-ddac-4ce9-9235-86d64e661153","nama":"SDTQ Surakarta","jenjang":"SD","kota":"Surakarta"},
+  {"id":"5ff5fff7-d14f-4b64-a36d-1f20ef02b6f2","nama":"SMA ABBS Boyolali","jenjang":"SMA","kota":"Boyolali"},
+  {"id":"2ab0adbe-c23e-42be-ac48-f597a275dc00","nama":"SMA ABBS Karanganyar","jenjang":"SMA","kota":"Karanganyar"},
+  {"id":"3693a347-33e4-43f3-b6b2-b3ec68a8f82b","nama":"SMA ABBS Sukoharjo","jenjang":"SMA","kota":"Sukoharjo"},
+  {"id":"3d96913a-0308-4942-b382-43de87fc05b8","nama":"SMA ABBS Surakarta","jenjang":"SMA","kota":"Surakarta"},
+  {"id":"c3edf5f1-f829-440f-ae9a-9696464fd9b9","nama":"SMP ABBS Sragen","jenjang":"SMP","kota":"Sragen"},
+  {"id":"32c6104d-23bc-49af-af03-a6e47d265f49","nama":"SMP ABBS Surakarta","jenjang":"SMP","kota":"Surakarta"},
+  {"id":"9f08c587-ea90-44b4-af22-726965f5c116","nama":"SMPI Magelang","jenjang":"SMP","kota":"Magelang"},
+  {"id":"a6a7f758-2471-40d3-a433-c2f4cf0b4b61","nama":"SMPI Surakarta","jenjang":"SMP","kota":"Surakarta"},
+  {"id":"faa18640-fc03-4a0b-9817-0c37e2993076","nama":"SMPII Boyolali","jenjang":"SMP","kota":"Boyolali"},
+  {"id":"bb8f4fe7-4765-48ec-8388-4d0c5de48d60","nama":"SMPII Karanganyar","jenjang":"SMP","kota":"Karanganyar"},
+  {"id":"a02015a9-441a-46a7-868a-637813ac3f3b","nama":"SMPII Klaten","jenjang":"SMP","kota":"Klaten"},
+  {"id":"3047259c-f2e8-4629-a78d-677e05abae62","nama":"SMPII Salatiga","jenjang":"SMP","kota":"Salatiga"},
+  {"id":"534c4e8a-a08d-4a7c-aec6-b379db1bfa3d","nama":"SMPII Sukoharjo","jenjang":"SMP","kota":"Sukoharjo"},
+  {"id":"5e3a98a9-4ffa-4ed1-ada7-53accd08b83e","nama":"SMPII Yogyakarta","jenjang":"SMP","kota":"Yogyakarta"},
+  {"id":"6b125710-a9b7-4f4c-a438-2409ada59fb6","nama":"TKII Boyolali","jenjang":"TK","kota":"Boyolali"},
+  {"id":"cfa018bb-dc52-402e-9a30-0e74e9954001","nama":"TKII Karanganyar","jenjang":"TK","kota":"Karanganyar"},
+  {"id":"57c7a2a5-4736-4237-9bf4-6d1f4292bfc3","nama":"TKII Klaten","jenjang":"TK","kota":"Klaten"},
+  {"id":"4f9f0e2e-c309-4c7f-8c5b-3a8578231e85","nama":"TKII Magelang","jenjang":"TK","kota":"Magelang"},
+  {"id":"1bddf6a3-b57a-49da-b299-8dca30d18a02","nama":"TKII Salatiga","jenjang":"TK","kota":"Salatiga"},
+  {"id":"56918263-f3af-45c0-a8fa-5322617b8a68","nama":"TKII Sukoharjo","jenjang":"TK","kota":"Sukoharjo"},
+  {"id":"d9f2aeae-90e3-480e-a762-c3b80cf39848","nama":"TKII Surakarta","jenjang":"TK","kota":"Surakarta"},
+  {"id":"4552155c-2fb6-4f84-9733-cd78782e126c","nama":"TKII Yogyakarta","jenjang":"TK","kota":"Yogyakarta"},
+  {"id":"e4dd5ed8-d1b8-4680-b53d-d504ed9a2dc3","nama":"TKQP","jenjang":"TK","kota":"Surakarta"},
+];
+
+// ====== MONITOR PER UNIT ======
+function loadMonitor(data) {
+  // Aggregate by unit_id
+  const agg = {};
+  data.forEach(d => {
+    const uid = d.unit_id;
+    if (!agg[uid]) agg[uid] = {kelas: 0, siswa: 0, rp: 0};
+    agg[uid].kelas += 1;
+    agg[uid].siswa += Number(d.jumlah_siswa);
+    agg[uid].rp += Number(d.total_rp);
+  });
+
+  // Build table based on UNITS list — units with 0 entries also shown
+  let rows = [...UNITS];
+  // Sort by jenjang then nama
+  rows.sort((a, b) => {
+    const order = {TK:1, SD:2, SMP:3, SMA:4};
+    return (order[a.jenjang] || 5) - (order[b.jenjang] || 5) || a.nama.localeCompare(b.nama);
+  });
+
+  let html = '<table class="w-full text-sm">';
+  html += '<thead><tr class="border-b border-slate-700 text-slate-500 text-xs uppercase">';
+  html += '<th class="text-left py-3 px-4">Unit</th><th class="text-right py-3 px-4">Kelas Masuk</th><th class="text-right py-3 px-4">Siswa</th><th class="text-right py-3 px-4">Total Rp</th><th class="text-center py-3 px-4">Status</th></tr></thead><tbody>';
+
+  let totalKelas = 0, totalSiswa = 0, totalRp = 0;
+  let unitsSubmitted = 0;
+
+  rows.forEach(u => {
+    const a = agg[u.id];
+    const kelas = a ? a.kelas : 0;
+    const siswa = a ? a.siswa : 0;
+    const rp = a ? a.rp : 0;
+    totalKelas += kelas;
+    totalSiswa += siswa;
+    totalRp += rp;
+    if (kelas > 0) unitsSubmitted++;
+
+    const badgeClass = 'badge-' + u.jenjang.toLowerCase();
+    const rpFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(rp);
+    const status = kelas > 0
+      ? '<span class="text-emerald-400 text-xs font-medium">✅ ' + kelas + ' kelas</span>'
+      : '<span class="text-slate-600 text-xs">⬜️ Belum input</span>';
+
+    html += '<tr class="border-b border-slate-800 hover:bg-slate-800/50">';
+    html += '<td class="py-2 px-4"><span class="badge ' + badgeClass + ' mr-1.5">' + u.jenjang + '</span><span class="text-slate-200">' + u.nama + '</span><br><span class="text-xs text-slate-500">' + u.kota + '</span></td>';
+    html += '<td class="py-2 px-4 text-right text-slate-200 font-medium">' + kelas + '</td>';
+    html += '<td class="py-2 px-4 text-right text-slate-200">' + siswa + '</td>';
+    html += '<td class="py-2 px-4 text-right text-slate-200">' + rpFmt + '</td>';
+    html += '<td class="py-2 px-4 text-center">' + status + '</td>';
+    html += '</tr>';
+  });
+
+  // Footer row
+  const totalRpFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(totalRp);
+  html += '<tr class="bg-slate-800/80 font-semibold">';
+  html += '<td class="py-3 px-4 text-slate-200">' + unitsSubmitted + '/' + UNITS.length + ' unit</td>';
+  html += '<td class="py-3 px-4 text-right text-white">' + totalKelas + '</td>';
+  html += '<td class="py-3 px-4 text-right text-white">' + totalSiswa + '</td>';
+  html += '<td class="py-3 px-4 text-right text-emerald-400">' + totalRpFmt + '</td>';
+  html += '<td class="py-3 px-4"></td>';
+  html += '</tr>';
+
+  html += '</tbody></table>';
+  document.getElementById('monitorContent').innerHTML = html;
+  document.getElementById('monitorCount').textContent = unitsSubmitted + '/' + UNITS.length + ' unit terisi';
 }
 </script>
 </body>
