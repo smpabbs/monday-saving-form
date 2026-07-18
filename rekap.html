@@ -33,6 +33,25 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
 .stat-label { color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
 .stat-value { color: #f1f5f9; font-size: 1.5rem; font-weight: 700; }
 .password-overlay { position: fixed; inset: 0; background: #0f172a; z-index: 9999; display: flex; align-items: center; justify-content: center; }
+/* Grade colors for target per-siswa 50k */
+.grade-ex td:first-child { border-left: 3px solid #f59e0b; }
+.grade-a  td:first-child { border-left: 3px solid #22c55e; }
+.grade-b  td:first-child { border-left: 3px solid #84cc16; }
+.grade-c  td:first-child { border-left: 3px solid #eab308; }
+.grade-d  td:first-child { border-left: 3px solid #f97316; }
+.grade-e  td:first-child { border-left: 3px solid #ef4444; }
+.bdg-ex { background: #f59e0b20; color: #fbbf24; }
+.bdg-a  { background: #22c55e20; color: #86efac; }
+.bdg-b  { background: #84cc1620; color: #bef264; }
+.bdg-c  { background: #eab30820; color: #fde047; }
+.bdg-d  { background: #f9731620; color: #fdba74; }
+.bdg-e  { background: #ef444420; color: #fca5a5; }
+.tc-ex { color: #fbbf24; }
+.tc-a  { color: #86efac; }
+.tc-b  { color: #bef264; }
+.tc-c  { color: #fde047; }
+.tc-d  { color: #fdba74; }
+.tc-e  { color: #fca5a5; }
 </style>
 </head>
 <body>
@@ -84,6 +103,17 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
         </select>
         <div class="text-xs text-slate-600 ml-auto" id="lastUpdate"></div>
       </div>
+    </div>
+
+    <!-- Legend target per-siswa -->
+    <div class="flex flex-wrap items-center gap-1 text-xs text-slate-400 mb-4">
+      <span class="text-slate-500 mr-2">🎯 Target Rp50rb/siswa:</span>
+      <span class="badge bdg-e">✗ Sangat Kurang</span>
+      <span class="badge bdg-d">✗ Kurang</span>
+      <span class="badge bdg-c">~ Cukup</span>
+      <span class="badge bdg-b">✔ Baik</span>
+      <span class="badge bdg-a">✔ Tercapai</span>
+      <span class="badge bdg-ex">✨ Unggul</span>
     </div>
 
     <!-- Monitor Per Unit -->
@@ -156,6 +186,23 @@ function unlock() {
   }
 })();
 
+// ====== TARGET GRADE HELPER ======
+const TARGET_PER_SISWA = 50000;
+
+function perSiswaPct(d) {
+  const s = Number(d.jumlah_siswa);
+  return s > 0 ? Number(d.total_rp) / s / TARGET_PER_SISWA * 100 : 0;
+}
+
+function gradeInfo(pct) {
+  if (pct >= 150) return {cls:'grade-ex', bdg:'bdg-ex', tc:'tc-ex', label:'✨ Unggul'};
+  if (pct >= 100) return {cls:'grade-a',  bdg:'bdg-a',  tc:'tc-a',  label:'✔ Tercapai'};
+  if (pct >= 75)  return {cls:'grade-b',  bdg:'bdg-b',  tc:'tc-b',  label:'✔ Baik'};
+  if (pct >= 50)  return {cls:'grade-c',  bdg:'bdg-c',  tc:'tc-c',  label:'~ Cukup'};
+  if (pct >= 25)  return {cls:'grade-d',  bdg:'bdg-d',  tc:'tc-d',  label:'✗ Kurang'};
+  return {cls:'grade-e', bdg:'bdg-e', tc:'tc-e', label:'✗ Sangat Kurang'};
+}
+
 // ====== RECAP LOGIC ======
 async function loadRecap() {
   const cont = document.getElementById('recapContent');
@@ -182,19 +229,24 @@ async function loadRecap() {
     // Build table
     let html = '<table class="w-full text-sm">';
     html += '<thead><tr class="border-b border-slate-700 text-slate-500 text-xs uppercase">';
-    html += '<th class="text-left py-3 px-4">Unit</th><th class="text-left py-3 px-4">Kelas</th><th class="text-left py-3 px-4">Wali</th><th class="text-right py-3 px-4">Siswa</th><th class="text-right py-3 px-4">Total Rp</th><th class="text-right py-3 px-4">Tanggal</th></tr></thead><tbody>';
+    html += '<th class="text-left py-3 px-4">Unit</th><th class="text-left py-3 px-4">Kelas</th><th class="text-left py-3 px-4">Wali</th><th class="text-right py-3 px-4">Siswa</th><th class="text-right py-3 px-4">Per Siswa</th><th class="text-right py-3 px-4">Total Rp</th><th class="text-right py-3 px-4">Tanggal</th></tr></thead><tbody>';
 
     data.forEach(d => {
       const tgl = new Date(d.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
       const time = new Date(d.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
       const badgeClass = 'badge-' + d.jenjang.toLowerCase();
+      const pct = perSiswaPct(d);
+      const grade = gradeInfo(pct);
+      const perRp = parseInt(Number(d.total_rp) / Math.max(1, Number(d.jumlah_siswa)));
+      const perFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(perRp);
       const rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(d.total_rp);
-      html += '<tr class="border-b border-slate-800 hover:bg-slate-800/50">';
+      html += '<tr class="border-b border-slate-800 hover:bg-slate-800/50 ' + grade.cls + '">';
       html += '<td class="py-3 px-4"><span class="badge ' + badgeClass + ' mr-1.5">' + d.jenjang + '</span><span class="text-slate-200">' + d.unit_nama + '</span></td>';
       html += '<td class="py-3 px-4 font-medium text-slate-200">' + d.kelas + '</td>';
       html += '<td class="py-3 px-4"><span class="text-slate-200">' + d.wali_nama + '</span><br><span class="text-xs text-slate-500">' + d.wali_wa + '</span></td>';
       html += '<td class="py-3 px-4 text-right text-slate-200">' + d.jumlah_siswa + '</td>';
-      html += '<td class="py-3 px-4 text-right font-medium text-emerald-400">' + rp + '</td>';
+      html += '<td class="py-3 px-4 text-right"><span class="badge ' + grade.bdg + '">' + perFmt + '</span></td>';
+      html += '<td class="py-3 px-4 text-right font-medium ' + grade.tc + '">' + rp + '</td>';
       html += '<td class="py-3 px-4 text-right text-slate-400 text-xs">' + tgl + '<br><span class="text-slate-600">' + time + '</span></td>';
       html += '</tr>';
     });
@@ -303,10 +355,11 @@ function loadMonitor(data) {
 
   let html = '<table class="w-full text-sm">';
   html += '<thead><tr class="border-b border-slate-700 text-slate-500 text-xs uppercase">';
-  html += '<th class="text-left py-3 px-4">Unit</th><th class="text-right py-3 px-4">Kelas Masuk</th><th class="text-right py-3 px-4">Siswa</th><th class="text-right py-3 px-4">Total Rp</th><th class="text-center py-3 px-4">Status</th></tr></thead><tbody>';
+  html += '<th class="text-left py-3 px-4">Unit</th><th class="text-right py-3 px-4">Kelas Masuk</th><th class="text-right py-3 px-4">Siswa</th><th class="text-right py-3 px-4">Total Rp</th><th class="text-right py-3 px-4">Rata/Siswa</th><th class="text-center py-3 px-4">Status</th></tr></thead><tbody>';
 
   let totalKelas = 0, totalSiswa = 0, totalRp = 0;
   let unitsSubmitted = 0;
+  let lowCount = 0;
 
   rows.forEach(u => {
     const a = agg[u.id];
@@ -320,27 +373,40 @@ function loadMonitor(data) {
 
     const badgeClass = 'badge-' + u.jenjang.toLowerCase();
     const rpFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(rp);
-    const status = kelas > 0
-      ? '<span class="text-emerald-400 text-xs font-medium">✅ ' + kelas + ' kelas</span>'
-      : '<span class="text-slate-600 text-xs">⬜️ Belum input</span>';
 
-    html += '<tr class="border-b border-slate-800 hover:bg-slate-800/50">';
+    let grade = {cls:'', bdg:'bdg-e', label:'⬜️ Belum input'};
+    let perFmt = '—';
+    if (kelas > 0) {
+      const pct = rp / Math.max(1, siswa) / TARGET_PER_SISWA * 100;
+      grade = gradeInfo(pct);
+      const perRp = parseInt(rp / Math.max(1, siswa));
+      perFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(perRp);
+      if (pct < 100) lowCount++;
+    }
+
+    html += '<tr class="border-b border-slate-800 hover:bg-slate-800/50 ' + grade.cls + '">';
     html += '<td class="py-2 px-4"><span class="badge ' + badgeClass + ' mr-1.5">' + u.jenjang + '</span><span class="text-slate-200">' + u.nama + '</span><br><span class="text-xs text-slate-500">' + u.kota + '</span></td>';
     html += '<td class="py-2 px-4 text-right text-slate-200 font-medium">' + kelas + '</td>';
     html += '<td class="py-2 px-4 text-right text-slate-200">' + siswa + '</td>';
     html += '<td class="py-2 px-4 text-right text-slate-200">' + rpFmt + '</td>';
-    html += '<td class="py-2 px-4 text-center">' + status + '</td>';
+    html += '<td class="py-2 px-4 text-right"><span class="badge ' + grade.bdg + '">' + perFmt + '</span></td>';
+    html += '<td class="py-2 px-4 text-center"><span class="badge ' + grade.bdg + '">' + grade.label + '</span></td>';
     html += '</tr>';
   });
 
   // Footer row
   const totalRpFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(totalRp);
+  const totalPer = totalRp / Math.max(1, totalSiswa);
+  const totalPerFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(parseInt(totalPer));
+  const totalGrade = gradeInfo(totalSiswa > 0 ? totalPer / TARGET_PER_SISWA * 100 : 0);
+
   html += '<tr class="bg-slate-800/80 font-semibold">';
-  html += '<td class="py-3 px-4 text-slate-200">' + unitsSubmitted + '/' + UNITS.length + ' unit</td>';
+  html += '<td class="py-3 px-4 text-slate-200">' + unitsSubmitted + '/' + UNITS.length + ' unit <span class="text-xs text-slate-500">(' + lowCount + ' bawah target)</span></td>';
   html += '<td class="py-3 px-4 text-right text-white">' + totalKelas + '</td>';
   html += '<td class="py-3 px-4 text-right text-white">' + totalSiswa + '</td>';
   html += '<td class="py-3 px-4 text-right text-emerald-400">' + totalRpFmt + '</td>';
-  html += '<td class="py-3 px-4"></td>';
+  html += '<td class="py-3 px-4 text-right"><span class="badge ' + totalGrade.bdg + '">' + totalPerFmt + '</span></td>';
+  html += '<td class="py-3 px-4 text-center"><span class="badge ' + totalGrade.bdg + '">' + totalGrade.label + '</span></td>';
   html += '</tr>';
 
   html += '</tbody></table>';
