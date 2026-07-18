@@ -77,6 +77,7 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
       <h1 class="text-lg font-bold text-white">📊 Rekap Monday Saving</h1>
       <span class="text-xs text-slate-500">Admin Panel</span>
       <span id="recapCount" class="text-xs text-slate-400 ml-auto">memuat...</span>
+      <button onclick="exportExcel()" id="exportExcelBtn" class="btn-ghost text-sm">📥 Excel</button>
       <button onclick="loadRecap()" class="btn-ghost text-sm">🔄 Refresh</button>
     </div>
   </div>
@@ -484,6 +485,72 @@ async function executeDelete() {
     btn.textContent = 'Ya, Hapus';
   }
 }
+
+// ====== EXPORT EXCEL ======
+async function exportExcel() {
+  const data = window._recapData;
+  if (!data || data.length === 0) { alert('Tidak ada data untuk diexport'); return; }
+  const btn = document.getElementById('exportExcelBtn');
+  if (typeof XLSX === 'undefined') {
+    btn.disabled = true; btn.textContent = '⏳ Muat...';
+    try {
+      await new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+        s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    } catch (e) { btn.disabled = false; btn.textContent = '📥 Excel'; alert('Gagal muat library Excel.'); return; }
+  }
+  btn.textContent = '⏳ Export...';
+  setTimeout(() => { btn.textContent = '📥 Excel'; }, 5000);
+  const wb = XLSX.utils.book_new();
+  const fName = 'Rekap_Monday_Saving_' + new Date().toISOString().slice(0,10) + '.xlsx';
+  function gCol(p) { return p>=150?'F59E0B':p>=100?'22C55E':p>=75?'84CC16':p>=50?'EAB308':p>=25?'F97316':'EF4444'; }
+  const HF = {fill:{fgColor:{rgb:'1E3A8A'}}, font:{bold:true,color:{rgb:'FFFFFF'},sz:11,name:'Arial'}, alignment:{h:'center',v:'center'}};
+  const BD = {top:{style:'thin',color:{rgb:'D0D5DD'}},bottom:{style:'thin',color:{rgb:'D0D5DD'}},left:{style:'thin',color:{rgb:'D0D5DD'}},right:{style:'thin',color:{rgb:'D0D5DD'}}};
+  const FN = {sz:10,name:'Arial'};
+  function hs(ws,rn) { for(let C=rn.s.c;C<=rn.e.c;C++){let c=ws[XLSX.utils.encode_cell({r:0,c:C})];if(c)c.s=HF;} }
+  function sr(ws,rn,fn){for(let R=rn.s.r+1;R<=rn.e.r;R++)for(let C=rn.s.c;C<=rn.e.c;C++)fn(R,C,XLSX.utils.encode_cell({r:R,c:C}));}
+
+  // Sheet 1: Detail
+  (()=>{
+    const aoa=[['No','Jenjang','Unit','Kota','Kelas','Wali','No. WA','Siswa','Per Siswa (Rp)','Total (Rp)','Tanggal','Jam']];
+    data.forEach((d,i)=>{
+      const per=Math.round(Number(d.total_rp)/Math.max(1,Number(d.jumlah_siswa)));
+      aoa.push([i+1,d.jenjang,d.unit_nama,d.kota,d.kelas,d.wali_nama,d.wali_wa,Number(d.jumlah_siswa),per,Number(d.total_rp),new Date(d.created_at).toLocaleDateString('id-ID'),new Date(d.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})]);
+    });
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    const rn=XLSX.utils.decode_range(ws['!ref']);
+    ws['!cols']=[{wch:5},{wch:7},{wch:22},{wch:14},{wch:12},{wch:18},{wch:16},{wch:8},{wch:16},{wch:16},{wch:14},{wch:8}];
+    hs(ws,rn);
+    sr(ws,rn,(R,C,a)=>{let c=ws[a];if(!c)return;const d=data[R-1],p=perSiswaPct(d);c.s={font:{...FN},border:BD};if([0,1,4,7,11].includes(C))c.s.alignment={h:'center',v:'center'};else if(C>7)c.s.alignment={h:'right',v:'center'};if([8,9].includes(C)){c.z='#,##0';c.s.font={...c.s.font,color:{rgb:gCol(p)}};}});
+    XLSX.utils.book_append_sheet(wb,ws,'Detail');
+  })();
+
+  // Sheet 2: Monitoring
+  (()=>{
+    const agg={};
+    data.forEach(d=>{const u=d.unit_id;if(!agg[u])agg[u]={k:0,s:0,r:0};agg[u].k+=1;agg[u].s+=Number(d.jumlah_siswa);agg[u].r+=Number(d.total_rp);});
+    const aoa=[['No','Jenjang','Unit','Kota','Kelas Masuk','Siswa','Total (Rp)','Rata/Siswa (Rp)','Status']];
+    const ord={TK:1,SD:2,SMP:3,SMA:4};
+    const sorted=[...UNITS].sort((a,b)=>(ord[a.jenjang]||5)-(ord[b.jenjang]||5)||a.nama.localeCompare(b.nama));
+    let tK=0,tS=0,tR=0;
+    sorted.forEach((u,i)=>{const a=agg[u.id];const k=a?a.k:0,s=a?a.s:0,r=a?a.r:0;tK+=k;tS+=s;tR+=r;const per=s>0?Math.round(r/s):0;const pct=s>0?(r/s/TARGET_PER_SISWA*100):0;const st=k>0?gradeInfo(pct).label:'⬜️ Belum input';aoa.push([i+1,u.jenjang,u.nama,u.kota,k||'',s||'',r||'',per||'',st]);});
+    aoa.push(['','','TOTAL','',tK,tS,tR,tS>0?Math.round(tR/tS):0,gradeInfo(tS>0?tR/tS/TARGET_PER_SISWA*100:0).label]);
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    const rn=XLSX.utils.decode_range(ws['!ref']);
+    ws['!cols']=[{wch:5},{wch:7},{wch:22},{wch:14},{wch:13},{wch:8},{wch:16},{wch:16},{wch:18}];
+    hs(ws,rn);
+    const lr=aoa.length-1;
+    sr(ws,rn,(R,C,a)=>{let c=ws[a];if(!c)return;if(R===lr){c.s={font:{bold:true,sz:11,name:'Arial'},fill:{fgColor:{rgb:'F0F4FF'}},border:BD,alignment:{h:C<=1?'center':'right',v:'center'}};if([6,7].includes(C))c.z='#,##0';return;}const u=sorted[R-1],a1=agg[u.id];const pct=a1&&a1.s>0?(a1.r/a1.s/TARGET_PER_SISWA*100):0;const hd=a1&&a1.k>0;c.s={font:{...FN},border:BD};if([0,1,4,5].includes(C))c.s.alignment={h:'center',v:'center'};else if([6,7,8].includes(C))c.s.alignment={h:'right',v:'center'};if([6,7].includes(C)){c.z='#,##0';if(hd)c.s.font={...c.s.font,color:{rgb:gCol(pct)}};}if(C===8&&hd)c.s.font={...c.s.font,color:{rgb:gCol(pct)}};});
+    XLSX.utils.book_append_sheet(wb,ws,'Monitoring');
+  })();
+
+  XLSX.writeFile(wb, fName);
+  btn.textContent = '📥 Excel';
+}
+
 </script>
 </body>
 </html>
