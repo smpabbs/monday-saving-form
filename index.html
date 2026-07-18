@@ -121,6 +121,12 @@ body { background: #f0f4f8; font-family: system-ui, -apple-system, sans-serif; }
       </div>
     </div>
 
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1.5">NIK / Nomor Kepegawaian</label>
+      <input id="inputNIK" type="text" class="input-field" placeholder="NIK atau nomor pegawai (opsional)">
+      <p class="text-xs text-gray-400 mt-1">Tidak ditampilkan di rekap — hanya untuk database internal</p>
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
       <div>
         <label class="block text-sm font-medium text-gray-700 mb-1.5">Jumlah Siswa di Kelas <span class="text-red-500">*</span></label>
@@ -258,6 +264,7 @@ function resetForm() {
   document.getElementById('inputKelas').value = '';
   document.getElementById('inputWali').value = '';
   document.getElementById('inputWA').value = '';
+  document.getElementById('inputNIK').value = '';
   document.getElementById('inputSiswa').value = '';
   document.getElementById('inputNominal').value = '';
   document.querySelectorAll('.input-field').forEach(el => el.classList.remove('error'));
@@ -270,6 +277,7 @@ async function submitForm() {
   const kelas = document.getElementById('inputKelas').value.trim();
   const wali = document.getElementById('inputWali').value.trim();
   const wa = document.getElementById('inputWA').value.trim();
+  const nik = document.getElementById('inputNIK').value.trim();
   const siswa = parseInt(document.getElementById('inputSiswa').value);
   const nominal = parseRupiah(document.getElementById('inputNominal').value);
   const errEl = document.getElementById('formError');
@@ -306,7 +314,8 @@ async function submitForm() {
       wali_nama: wali,
       wali_wa: wa,
       jumlah_siswa: siswa,
-      total_rp: nominal
+      total_rp: nominal,
+      nik: nik || null
     });
 
     // Success

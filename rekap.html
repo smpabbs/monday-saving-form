@@ -52,6 +52,67 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
 .tc-c  { color: #fde047; }
 .tc-d  { color: #fdba74; }
 .tc-e  { color: #fca5a5; }
+
+/* Mobile responsive tables — stacked cards */
+@media (max-width: 640px) {
+  .top-bar { flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+  .top-bar h1 { width: 100%; text-align: center; font-size: 1rem; }
+  .top-bar .recap-count { margin-left: 0 !important; }
+  .top-bar .btn-ghost { flex: 1; text-align: center; font-size: 0.8rem; padding: 0.5rem 0.4rem; }
+  .stat-card { padding: 0.75rem; }
+  .stat-value { font-size: 1.1rem; }
+  .filter-card .flex { flex-direction: column; align-items: stretch !important; }
+  .filter-card select { width: 100% !important; }
+  .filter-card .ml-auto { margin-left: 0 !important; text-align: center; margin-top: 0.25rem; }
+  .legend-wrap { gap: 0.25rem; }
+  .legend-wrap .badge { font-size: 0.6rem; padding: 0.1rem 0.4rem; }
+  /* Hide table header, convert rows → cards */
+  .resp-table table,
+  .resp-table thead,
+  .resp-table tbody,
+  .resp-table tr,
+  .resp-table th,
+  .resp-table td { display: block; }
+  .resp-table thead { display: none !important; }
+  .resp-table tr {
+    background: #0f172a !important;
+    padding: 0.6rem 0.6rem 0.6rem 0.8rem;
+    margin-bottom: 0.5rem;
+    border-radius: 0.5rem;
+    border: 1px solid #334155;
+    border-left: 4px solid transparent !important;
+  }
+  .resp-table td {
+    padding: 0.25rem 0 !important;
+    text-align: left !important;
+    border: none !important;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    gap: 0.5rem;
+  }
+  .resp-table td:first-child { border-left: none !important; }
+  .resp-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: #64748b;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .resp-table td .badge { font-size: 0.65rem; padding: 0.1rem 0.4rem; }
+  /* Grade border on mobile = left border of the card (tr) */
+  .grade-ex { border-left-color: #f59e0b !important; }
+  .grade-a  { border-left-color: #22c55e !important; }
+  .grade-b  { border-left-color: #84cc16 !important; }
+  .grade-c  { border-left-color: #eab308 !important; }
+  .grade-d  { border-left-color: #f97316 !important; }
+  .grade-e  { border-left-color: #ef4444 !important; }
+  /* Delete modal buttons stack */
+  #deleteModal .flex { flex-direction: column; }
+  #deleteModal button { width: 100%; }
+}
 </style>
 </head>
 <body>
@@ -73,10 +134,10 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
 
   <!-- Top bar -->
   <div class="border-b border-slate-800 bg-slate-900/50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-4 top-bar">
       <h1 class="text-lg font-bold text-white">📊 Rekap Monday Saving</h1>
       <span class="text-xs text-slate-500">Admin Panel</span>
-      <span id="recapCount" class="text-xs text-slate-400 ml-auto">memuat...</span>
+      <span id="recapCount" class="text-xs text-slate-400 ml-auto recap-count">memuat...</span>
       <button onclick="exportExcel()" id="exportExcelBtn" class="btn-ghost text-sm">📥 Excel</button>
       <button onclick="loadRecap()" class="btn-ghost text-sm">🔄 Refresh</button>
     </div>
@@ -93,7 +154,7 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
     </div>
 
     <!-- Filters -->
-    <div class="card p-4 mb-6">
+    <div class="card p-4 mb-6 filter-card">
       <div class="flex flex-wrap items-center gap-3">
         <span class="text-sm text-slate-400 font-medium">Filter:</span>
         <select id="filterJenjang" class="input-field !w-auto !py-1.5 !text-sm" onchange="loadRecap()">
@@ -107,7 +168,7 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
     </div>
 
     <!-- Legend target per-siswa -->
-    <div class="flex flex-wrap items-center gap-1 text-xs text-slate-400 mb-4">
+    <div class="flex flex-wrap items-center gap-1 text-xs text-slate-400 mb-4 legend-wrap">
       <span class="text-slate-500 mr-2">🎯 Target Rp50rb/siswa:</span>
       <span class="badge bdg-e">✗ Sangat Kurang</span>
       <span class="badge bdg-d">✗ Kurang</span>
@@ -123,14 +184,14 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
         <span class="text-sm font-semibold text-white">📋 Monitoring Per Unit</span>
         <span id="monitorCount" class="text-xs text-slate-500">memuat...</span>
       </div>
-      <div id="monitorContent" class="overflow-x-auto">
+      <div id="monitorContent" class="overflow-x-auto resp-table">
         <p class="text-slate-400 text-center py-8">Memuat data...</p>
       </div>
     </div>
 
     <!-- Tabel Detail -->
     <div class="card overflow-hidden">
-      <div id="recapContent" class="overflow-x-auto">
+      <div id="recapContent" class="overflow-x-auto resp-table">
         <p class="text-slate-400 text-center py-12">Memuat data...</p>
       </div>
     </div>
@@ -257,14 +318,14 @@ async function loadRecap() {
       const perFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(perRp);
       const rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(d.total_rp);
       html += '<tr class="border-b border-slate-800 hover:bg-slate-800/50 ' + grade.cls + '">';
-      html += '<td class="py-3 px-4"><span class="badge ' + badgeClass + ' mr-1.5">' + d.jenjang + '</span><span class="text-slate-200">' + d.unit_nama + '</span></td>';
-      html += '<td class="py-3 px-4 font-medium text-slate-200">' + d.kelas + '</td>';
-      html += '<td class="py-3 px-4"><span class="text-slate-200">' + d.wali_nama + '</span><br><span class="text-xs text-slate-500">' + d.wali_wa + '</span></td>';
-      html += '<td class="py-3 px-4 text-right text-slate-200">' + d.jumlah_siswa + '</td>';
-      html += '<td class="py-3 px-4 text-right"><span class="badge ' + grade.bdg + '">' + perFmt + '</span></td>';
-      html += '<td class="py-3 px-4 text-right font-medium ' + grade.tc + '">' + rp + '</td>';
-      html += '<td class="py-3 px-4 text-right text-slate-400 text-xs">' + tgl + '<br><span class="text-slate-600">' + time + '</span></td>';
-      html += '<td class="py-3 px-4 text-center"><button onclick="confirmDelete(\'' + d.id + '\')" class="text-red-500/60 hover:text-red-400 transition-colors text-sm" title="Hapus">🗑️</button></td>';
+      html += '<td data-label="Unit" class="py-3 px-4"><span class="badge ' + badgeClass + ' mr-1.5">' + d.jenjang + '</span><span class="text-slate-200">' + d.unit_nama + '</span></td>';
+      html += '<td data-label="Kelas" class="py-3 px-4 font-medium text-slate-200">' + d.kelas + '</td>';
+      html += '<td data-label="Wali" class="py-3 px-4"><span class="text-slate-200">' + d.wali_nama + '</span><br><span class="text-xs text-slate-500">' + d.wali_wa + '</span></td>';
+      html += '<td data-label="Siswa" class="py-3 px-4 text-right text-slate-200">' + d.jumlah_siswa + '</td>';
+      html += '<td data-label="Per Siswa" class="py-3 px-4 text-right"><span class="badge ' + grade.bdg + '">' + perFmt + '</span></td>';
+      html += '<td data-label="Total Rp" class="py-3 px-4 text-right font-medium ' + grade.tc + '">' + rp + '</td>';
+      html += '<td data-label="Tanggal" class="py-3 px-4 text-right text-slate-400 text-xs">' + tgl + '<br><span class="text-slate-600">' + time + '</span></td>';
+      html += '<td data-label="Aksi" class="py-3 px-4 text-center"><button onclick="confirmDelete(\'' + d.id + '\')" class="text-red-500/60 hover:text-red-400 transition-colors text-sm" title="Hapus">🗑️</button></td>';
       html += '</tr>';
     });
 
@@ -403,12 +464,12 @@ function loadMonitor(data) {
     }
 
     html += '<tr class="border-b border-slate-800 hover:bg-slate-800/50 ' + grade.cls + '">';
-    html += '<td class="py-2 px-4"><span class="badge ' + badgeClass + ' mr-1.5">' + u.jenjang + '</span><span class="text-slate-200">' + u.nama + '</span><br><span class="text-xs text-slate-500">' + u.kota + '</span></td>';
-    html += '<td class="py-2 px-4 text-right text-slate-200 font-medium">' + kelas + '</td>';
-    html += '<td class="py-2 px-4 text-right text-slate-200">' + siswa + '</td>';
-    html += '<td class="py-2 px-4 text-right text-slate-200">' + rpFmt + '</td>';
-    html += '<td class="py-2 px-4 text-right"><span class="badge ' + grade.bdg + '">' + perFmt + '</span></td>';
-    html += '<td class="py-2 px-4 text-center"><span class="badge ' + grade.bdg + '">' + grade.label + '</span></td>';
+    html += '<td data-label="Unit" class="py-2 px-4"><span class="badge ' + badgeClass + ' mr-1.5">' + u.jenjang + '</span><span class="text-slate-200">' + u.nama + '</span><br><span class="text-xs text-slate-500">' + u.kota + '</span></td>';
+    html += '<td data-label="Kelas Masuk" class="py-2 px-4 text-right text-slate-200 font-medium">' + kelas + '</td>';
+    html += '<td data-label="Siswa" class="py-2 px-4 text-right text-slate-200">' + siswa + '</td>';
+    html += '<td data-label="Total Rp" class="py-2 px-4 text-right text-slate-200">' + rpFmt + '</td>';
+    html += '<td data-label="Rata/Siswa" class="py-2 px-4 text-right"><span class="badge ' + grade.bdg + '">' + perFmt + '</span></td>';
+    html += '<td data-label="Status" class="py-2 px-4 text-center"><span class="badge ' + grade.bdg + '">' + grade.label + '</span></td>';
     html += '</tr>';
   });
 
@@ -419,12 +480,12 @@ function loadMonitor(data) {
   const totalGrade = gradeInfo(totalSiswa > 0 ? totalPer / TARGET_PER_SISWA * 100 : 0);
 
   html += '<tr class="bg-slate-800/80 font-semibold">';
-  html += '<td class="py-3 px-4 text-slate-200">' + unitsSubmitted + '/' + UNITS.length + ' unit <span class="text-xs text-slate-500">(' + lowCount + ' bawah target)</span></td>';
-  html += '<td class="py-3 px-4 text-right text-white">' + totalKelas + '</td>';
-  html += '<td class="py-3 px-4 text-right text-white">' + totalSiswa + '</td>';
-  html += '<td class="py-3 px-4 text-right text-emerald-400">' + totalRpFmt + '</td>';
-  html += '<td class="py-3 px-4 text-right"><span class="badge ' + totalGrade.bdg + '">' + totalPerFmt + '</span></td>';
-  html += '<td class="py-3 px-4 text-center"><span class="badge ' + totalGrade.bdg + '">' + totalGrade.label + '</span></td>';
+  html += '<td data-label="Unit" class="py-3 px-4 text-slate-200">' + unitsSubmitted + '/' + UNITS.length + ' unit <span class="text-xs text-slate-500">(' + lowCount + ' bawah target)</span></td>';
+  html += '<td data-label="Kelas Masuk" class="py-3 px-4 text-right text-white">' + totalKelas + '</td>';
+  html += '<td data-label="Siswa" class="py-3 px-4 text-right text-white">' + totalSiswa + '</td>';
+  html += '<td data-label="Total Rp" class="py-3 px-4 text-right text-emerald-400">' + totalRpFmt + '</td>';
+  html += '<td data-label="Rata/Siswa" class="py-3 px-4 text-right"><span class="badge ' + totalGrade.bdg + '">' + totalPerFmt + '</span></td>';
+  html += '<td data-label="Status" class="py-3 px-4 text-center"><span class="badge ' + totalGrade.bdg + '">' + totalGrade.label + '</span></td>';
   html += '</tr>';
 
   html += '</tbody></table>';
