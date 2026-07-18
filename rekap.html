@@ -139,6 +139,20 @@ body { background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
   <p class="text-center text-xs text-slate-700 pb-6">Yayasan Al Abidin — Data Program Sosial</p>
 </div>
 
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center" onclick="if(event.target===this)closeDeleteModal()">
+  <div class="card p-6 w-full max-w-md mx-4" onclick="event.stopPropagation()">
+    <h3 class="text-lg font-bold text-white mb-1">🗑️ Konfirmasi Hapus</h3>
+    <p class="text-sm text-slate-400 mb-4">Data berikut akan dihapus permanen:</p>
+    <div id="deleteDetail" class="text-sm text-slate-300 space-y-1.5 mb-6 bg-slate-800/50 rounded-lg p-4"></div>
+    <p class="text-xs text-red-400 mb-4">⚠️ Tindakan ini tidak bisa dibatalkan.</p>
+    <div class="flex gap-3">
+      <button onclick="closeDeleteModal()" class="btn-ghost flex-1 text-center">Batal</button>
+      <button id="confirmDeleteBtn" onclick="executeDelete()" class="flex-1 bg-red-600 text-white px-4 py-2.5 rounded-lg font-semibold text-sm hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ====== SUPABASE CONFIG ======
 const SUPABASE_URL = 'https://xyypuwjpmbkxxlladqtp.supabase.co';
@@ -229,7 +243,7 @@ async function loadRecap() {
     // Build table
     let html = '<table class="w-full text-sm">';
     html += '<thead><tr class="border-b border-slate-700 text-slate-500 text-xs uppercase">';
-    html += '<th class="text-left py-3 px-4">Unit</th><th class="text-left py-3 px-4">Kelas</th><th class="text-left py-3 px-4">Wali</th><th class="text-right py-3 px-4">Siswa</th><th class="text-right py-3 px-4">Per Siswa</th><th class="text-right py-3 px-4">Total Rp</th><th class="text-right py-3 px-4">Tanggal</th></tr></thead><tbody>';
+    html += '<th class="text-left py-3 px-4">Unit</th><th class="text-left py-3 px-4">Kelas</th><th class="text-left py-3 px-4">Wali</th><th class="text-right py-3 px-4">Siswa</th><th class="text-right py-3 px-4">Per Siswa</th><th class="text-right py-3 px-4">Total Rp</th><th class="text-right py-3 px-4">Tanggal</th><th class="text-center py-3 px-4 w-10"></th></tr></thead><tbody>';
 
     data.forEach(d => {
       const tgl = new Date(d.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -248,6 +262,7 @@ async function loadRecap() {
       html += '<td class="py-3 px-4 text-right"><span class="badge ' + grade.bdg + '">' + perFmt + '</span></td>';
       html += '<td class="py-3 px-4 text-right font-medium ' + grade.tc + '">' + rp + '</td>';
       html += '<td class="py-3 px-4 text-right text-slate-400 text-xs">' + tgl + '<br><span class="text-slate-600">' + time + '</span></td>';
+      html += '<td class="py-3 px-4 text-center"><button onclick="confirmDelete(\'' + d.id + '\')" class="text-red-500/60 hover:text-red-400 transition-colors text-sm" title="Hapus">🗑️</button></td>';
       html += '</tr>';
     });
 
@@ -255,6 +270,7 @@ async function loadRecap() {
     cont.innerHTML = html;
 
     document.getElementById('recapCount').textContent = data.length + ' entry';
+    window._recapData = data;
     updateSummary(data);
     loadMonitor(data);
 
@@ -412,6 +428,61 @@ function loadMonitor(data) {
   html += '</tbody></table>';
   document.getElementById('monitorContent').innerHTML = html;
   document.getElementById('monitorCount').textContent = unitsSubmitted + '/' + UNITS.length + ' unit terisi';
+}
+
+// ====== DELETE DATA ======
+let _deleteId = null;
+
+function confirmDelete(id) {
+  const d = (window._recapData || []).find(r => r.id === id);
+  if (!d) { alert('Data tidak ditemukan'); return; }
+  _deleteId = id;
+
+  const rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(d.total_rp);
+  const tgl = new Date(d.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('deleteDetail').innerHTML = `
+    <div class="flex justify-between"><span class="text-slate-500">Unit:</span><span class="text-slate-200 font-medium">${d.unit_nama} (${d.jenjang})</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Kelas:</span><span class="text-slate-200 font-medium">${d.kelas}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Wali:</span><span class="text-slate-200 font-medium">${d.wali_nama}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Siswa:</span><span class="text-slate-200 font-medium">${d.jumlah_siswa}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Total:</span><span class="text-slate-200 font-medium">${rp}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Tanggal:</span><span class="text-slate-200 font-medium">${tgl}</span></div>
+  `;
+  document.getElementById('deleteModal').classList.remove('hidden');
+}
+
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.add('hidden');
+  _deleteId = null;
+}
+
+async function executeDelete() {
+  if (!_deleteId) return;
+  const btn = document.getElementById('confirmDeleteBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Menghapus...';
+
+  try {
+    const url = SUPABASE_URL + '/rest/v1/' + TABLE + '?id=eq.' + encodeURIComponent(_deleteId);
+    const res = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Prefer': 'return=minimal'
+      }
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => res.statusText);
+      throw new Error('Gagal hapus (' + res.status + '): ' + txt);
+    }
+    closeDeleteModal();
+    loadRecap();
+  } catch (e) {
+    alert('❌ ' + (e.message || e));
+    btn.disabled = false;
+    btn.textContent = 'Ya, Hapus';
+  }
 }
 </script>
 </body>
