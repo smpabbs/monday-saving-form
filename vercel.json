@@ -2,6 +2,7 @@
   "name": "savemeplease",
   "framework": null,
   "rewrites": [
-    { "source": "/rekap", "destination": "/rekap.html" }
+    { "source": "/rekap", "destination": "/rekap.html" },
+    { "source": "/presensi", "destination": "/presensi.html" }
   ]
 }
